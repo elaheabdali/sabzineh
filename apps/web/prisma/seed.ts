@@ -98,13 +98,17 @@ async function main() {
         rating: product.rating,
       },
     });
+    // Phase 7: curated photography from seed.json when present,
+    // the letter placeholder otherwise.
+    const imageUrl =
+      (product as { images?: string[] }).images?.[0] ?? placeholderImage(product.title);
     await prisma.productImage.upsert({
       where: { id: `${product.id}-img` },
-      update: {},
+      update: { url: imageUrl },
       create: {
         id: `${product.id}-img`,
         productId: created.id,
-        url: placeholderImage(product.title),
+        url: imageUrl,
         alt: product.title,
         sortOrder: 0,
       },
