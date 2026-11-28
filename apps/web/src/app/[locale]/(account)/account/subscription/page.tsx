@@ -5,6 +5,7 @@ import { getDataStore } from "@/server/store";
 import { listPlans } from "@/server/billing/plans";
 import { listMySubscriptions } from "@/server/billing/subscriptions";
 import { SubscribeBoxForm } from "@/components/SubscribeBoxForm";
+import { SubscriptionPlanControls } from "@/components/SubscriptionPlanControls";
 import {
   cancelSubscriptionAction,
   pauseSubscriptionAction,
@@ -118,6 +119,13 @@ export default async function AccountSubscriptionPage({
                     </button>
                   </form>
                 </div>
+                {current.subscription.status === "ACTIVE" ? (
+                  <SubscriptionPlanControls
+                    subscription={current.subscription}
+                    plans={plans}
+                    locale={locale}
+                  />
+                ) : null}
                 <h3 className="mt-2 font-black text-ink-900">{t("deliveries")}</h3>
                 {current.deliveries.length === 0 ? (
                   <p className="text-neutral-600">{t("noDeliveries")}</p>

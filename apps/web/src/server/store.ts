@@ -61,6 +61,28 @@ export interface BannerInput {
   active?: boolean;
 }
 
+export interface CampaignRecord {
+  id: string;
+  title: string;
+  description: string;
+  discountCode: string | null;
+  linkUrl: string | null;
+  startsAt: Date;
+  endsAt: Date;
+  active: boolean;
+  createdAt: Date;
+}
+
+export interface CampaignInput {
+  title: string;
+  description: string;
+  discountCode?: string | null;
+  linkUrl?: string | null;
+  startsAt: Date;
+  endsAt: Date;
+  active?: boolean;
+}
+
 export type TicketStatus = "OPEN" | "IN_PROGRESS" | "CLOSED";
 
 export interface TicketRecord {
@@ -239,6 +261,11 @@ export interface DataStore {
   createBanner(input: BannerInput): Promise<BannerRecord>;
   updateBanner(id: string, patch: Partial<BannerInput>): Promise<BannerRecord | null>;
   deleteBanner(id: string): Promise<boolean>;
+  /** Marketing campaigns (Phase 6). */
+  listCampaigns(): Promise<CampaignRecord[]>;
+  createCampaign(input: CampaignInput): Promise<CampaignRecord>;
+  updateCampaign(id: string, patch: Partial<CampaignInput>): Promise<CampaignRecord | null>;
+  deleteCampaign(id: string): Promise<boolean>;
   /** Support tickets (Phase 5): the schema existed since Week 6; the store + UI land now. */
   createTicket(userId: string, subject: string, text: string): Promise<TicketWithMessages>;
   listTicketsByUser(userId: string): Promise<TicketRecord[]>;
@@ -692,6 +719,51 @@ export class PrismaDataStore implements DataStore {
     return deleted !== null;
   }
 
+  // --- Campaigns (Phase 6) ----------------------------------------------
+
+  async listCampaigns(): Promise<CampaignRecord[]> {
+    const rows = await this.prisma.campaign.findMany({ orderBy: { startsAt: "desc" } });
+    return rows.map((r) => ({ ...r }));
+  }
+
+  async createCampaign(input: CampaignInput): Promise<CampaignRecord> {
+    const row = await this.prisma.campaign.create({
+      data: {
+        title: input.title,
+        description: input.description,
+        discountCode: input.discountCode ?? null,
+        linkUrl: input.linkUrl ?? null,
+        startsAt: input.startsAt,
+        endsAt: input.endsAt,
+        active: input.active ?? true,
+      },
+    });
+    return { ...row };
+  }
+
+  async updateCampaign(id: string, patch: Partial<CampaignInput>): Promise<CampaignRecord | null> {
+    const row = await this.prisma.campaign
+      .update({
+        where: { id },
+        data: {
+          ...(patch.title !== undefined ? { title: patch.title } : {}),
+          ...(patch.description !== undefined ? { description: patch.description } : {}),
+          ...(patch.discountCode !== undefined ? { discountCode: patch.discountCode } : {}),
+          ...(patch.linkUrl !== undefined ? { linkUrl: patch.linkUrl } : {}),
+          ...(patch.startsAt !== undefined ? { startsAt: patch.startsAt } : {}),
+          ...(patch.endsAt !== undefined ? { endsAt: patch.endsAt } : {}),
+          ...(patch.active !== undefined ? { active: patch.active } : {}),
+        },
+      })
+      .catch(() => null);
+    return row ? { ...row } : null;
+  }
+
+  async deleteCampaign(id: string): Promise<boolean> {
+    const deleted = await this.prisma.campaign.delete({ where: { id } }).catch(() => null);
+    return deleted !== null;
+  }
+
   // --- Support tickets (Phase 5) -----------------------------------------
 
   async createTicket(userId: string, subject: string, text: string): Promise<TicketWithMessages> {
@@ -1103,6 +1175,52 @@ export class MemoryDataStore implements DataStore {
     const index = this.banners.findIndex((b) => b.id === id);
     if (index === -1) return false;
     this.banners.splice(index, 1);
+    return true;
+  }
+
+  // --- Campaigns (Phase 6) ----------------------------------------------
+
+  private campaigns: CampaignRecord[] = [];
+
+  async listCampaigns(): Promise<CampaignRecord[]> {
+    return [...this.campaigns]
+      .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())
+      .map((c) => ({ ...c }));
+  }
+
+  async createCampaign(input: CampaignInput): Promise<CampaignRecord> {
+    const record: CampaignRecord = {
+      id: `campaign-${crypto.randomUUID()}`,
+      title: input.title,
+      description: input.description,
+      discountCode: input.discountCode ?? null,
+      linkUrl: input.linkUrl ?? null,
+      startsAt: input.startsAt,
+      endsAt: input.endsAt,
+      active: input.active ?? true,
+      createdAt: new Date(),
+    };
+    this.campaigns.push(record);
+    return { ...record };
+  }
+
+  async updateCampaign(id: string, patch: Partial<CampaignInput>): Promise<CampaignRecord | null> {
+    const found = this.campaigns.find((c) => c.id === id);
+    if (!found) return null;
+    if (patch.title !== undefined) found.title = patch.title;
+    if (patch.description !== undefined) found.description = patch.description;
+    if (patch.discountCode !== undefined) found.discountCode = patch.discountCode;
+    if (patch.linkUrl !== undefined) found.linkUrl = patch.linkUrl;
+    if (patch.startsAt !== undefined) found.startsAt = patch.startsAt;
+    if (patch.endsAt !== undefined) found.endsAt = patch.endsAt;
+    if (patch.active !== undefined) found.active = patch.active;
+    return { ...found };
+  }
+
+  async deleteCampaign(id: string): Promise<boolean> {
+    const index = this.campaigns.findIndex((c) => c.id === id);
+    if (index === -1) return false;
+    this.campaigns.splice(index, 1);
     return true;
   }
 

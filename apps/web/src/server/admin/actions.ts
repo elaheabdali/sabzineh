@@ -20,14 +20,18 @@ import { replyAsAdmin, setTicketStatusAsAdmin, SupportError } from "@/server/sup
 import { getBillingStore } from "@/server/billing/store";
 import {
   createBannerAsAdmin,
+  createCampaignAsAdmin,
   createPlanAsAdmin,
   deleteBannerAsAdmin,
+  deleteCampaignAsAdmin,
   deletePlanAsAdmin,
   setProductStatusAsAdmin,
+  setProductsStatusAsAdmin,
   updateBannerAsAdmin,
+  updateCampaignAsAdmin,
   updatePlanAsAdmin,
 } from "./service";
-import type { BannerInput, BannerPlacement } from "@/server/store";
+import type { BannerInput, BannerPlacement, CampaignInput } from "@/server/store";
 import type { PlanInput } from "@/server/billing/store";
 
 /**
@@ -65,6 +69,7 @@ function revalidateAdmin(): void {
     revalidatePath(`/${locale}/admin/reports`);
     revalidatePath(`/${locale}/admin/plans`);
     revalidatePath(`/${locale}/admin/tickets`);
+    revalidatePath(`/${locale}/admin/campaigns`);
     revalidatePath(`/${locale}`);
   }
 }
@@ -295,7 +300,86 @@ export async function setProductStatusAction(formData: FormData): Promise<void> 
   revalidateAdmin();
 }
 
+/** Phase 6: bulk product status from the DataTable selection (client-called). */
+export async function setProductsStatusAction(
+  productIds: string[],
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED",
+): Promise<{ ok: boolean; updated: number; skipped: number }> {
+  const session = await requireRole(["ADMIN"]);
+  try {
+    const result = await setProductsStatusAsAdmin(session.id, productIds.slice(0, 200), status);
+    revalidateAdmin();
+    return { ok: true, ...result };
+  } catch (error) {
+    console.error("setProductsStatusAction failed", error);
+    return { ok: false, updated: 0, skipped: productIds.length };
+  }
+}
+
 const BANNER_PLACEMENTS: BannerPlacement[] = ["HOME_HERO", "HOME_STRIP", "CATEGORY"];
+
+function campaignInputFromForm(formData: FormData): CampaignInput | null {
+  const title = String(formData.get("title") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const startsAtRaw = String(formData.get("startsAt") ?? "");
+  const endsAtRaw = String(formData.get("endsAt") ?? "");
+  if (!title || !description || !startsAtRaw || !endsAtRaw) return null;
+  const startsAt = new Date(startsAtRaw);
+  const endsAt = new Date(endsAtRaw);
+  if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime())) return null;
+  return {
+    title,
+    description,
+    discountCode: String(formData.get("discountCode") ?? "").trim() || null,
+    linkUrl: String(formData.get("linkUrl") ?? "").trim() || null,
+    startsAt,
+    endsAt,
+    active: formData.get("active") === "on",
+  };
+}
+
+/** Phase 6: create a campaign from the admin campaigns page. */
+export async function createCampaignAction(formData: FormData): Promise<void> {
+  const session = await requireRole(["ADMIN"]);
+  const input = campaignInputFromForm(formData);
+  if (!input) return;
+  try {
+    await createCampaignAsAdmin(session.id, input);
+  } catch (error) {
+    console.error("createCampaignAction failed", error);
+    return;
+  }
+  revalidateAdmin();
+}
+
+/** Phase 6: update a campaign (the edit form posts every field). */
+export async function updateCampaignAction(formData: FormData): Promise<void> {
+  const session = await requireRole(["ADMIN"]);
+  const campaignId = String(formData.get("campaignId") ?? "");
+  const input = campaignInputFromForm(formData);
+  if (!campaignId || !input) return;
+  try {
+    await updateCampaignAsAdmin(session.id, campaignId, input);
+  } catch (error) {
+    console.error("updateCampaignAction failed", error);
+    return;
+  }
+  revalidateAdmin();
+}
+
+/** Phase 6: delete a campaign. */
+export async function deleteCampaignAction(formData: FormData): Promise<void> {
+  const session = await requireRole(["ADMIN"]);
+  const campaignId = String(formData.get("campaignId") ?? "");
+  if (!campaignId) return;
+  try {
+    await deleteCampaignAsAdmin(session.id, campaignId);
+  } catch (error) {
+    console.error("deleteCampaignAction failed", error);
+    return;
+  }
+  revalidateAdmin();
+}
 
 function bannerInputFromForm(formData: FormData): BannerInput | null {
   const title = String(formData.get("title") ?? "").trim();

@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { getSession } from "@/lib/auth/guards";
 import { getDataStore } from "@/server/store";
 import { logoutAction } from "@/server/auth/actions";
+import { WalletTopUpForm } from "@/components/WalletTopUpForm";
 import { Button } from "@sabzineh/ui";
 import { formatPrice } from "@/lib/format";
 import type { Locale } from "@/i18n/routing";
@@ -37,6 +38,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
           </div>
         </dl>
       </section>
+      <WalletTopUpForm locale={locale} />
       <form action={logoutAction} className="flex">
         <Button type="submit" variant="outline" data-testid="logout-button">
           {tAuth("logout")}

@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { requireRole, requireSession } from "@/lib/auth/guards";
 import {
   cancelSubscription,
+  changeSubscriptionPlan,
   pauseSubscription,
   resumeSubscription,
+  setSubscriptionAutoRenew,
   skipNextWeek,
   subscribeToBox,
   subscribeToVendorPlan,
@@ -117,6 +119,34 @@ export async function cancelSubscriptionAction(formData: FormData): Promise<void
     await cancelSubscription(session.id, subscriptionId);
   } catch (error) {
     console.error("cancelSubscriptionAction failed", error);
+    return;
+  }
+  revalidateBilling();
+}
+
+/** Phase 6: change the plan of an active subscription (pro-rated wallet settlement). */
+export async function changePlanAction(formData: FormData): Promise<void> {
+  const session = await requireSession();
+  const subscriptionId = String(formData.get("subscriptionId") ?? "");
+  const planId = String(formData.get("planId") ?? "");
+  try {
+    await changeSubscriptionPlan(session.id, subscriptionId, planId);
+  } catch (error) {
+    console.error("changePlanAction failed", error);
+    return;
+  }
+  revalidateBilling();
+}
+
+/** Phase 6: toggle auto-renewal on a subscription. */
+export async function setAutoRenewAction(formData: FormData): Promise<void> {
+  const session = await requireSession();
+  const subscriptionId = String(formData.get("subscriptionId") ?? "");
+  const autoRenew = String(formData.get("autoRenew") ?? "") === "true";
+  try {
+    await setSubscriptionAutoRenew(session.id, subscriptionId, autoRenew);
+  } catch (error) {
+    console.error("setAutoRenewAction failed", error);
     return;
   }
   revalidateBilling();

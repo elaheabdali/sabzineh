@@ -463,6 +463,24 @@ model Banner {
   @@index([placement, active])
 }
 
+// Phase 6: a campaign is a time-boxed promotion — a headline and
+// message for the storefront plus an optional discount code it
+// promotes. Distinct from Banner (placement artwork) and Discount
+// (the code itself); a campaign ties them together for a period.
+model Campaign {
+  id           String    @id @default(cuid())
+  title        String
+  description  String
+  discountCode String?
+  linkUrl      String?
+  startsAt     DateTime
+  endsAt       DateTime
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+
+  @@index([active, startsAt, endsAt])
+}
+
 model Notification {
   id        String    @id @default(cuid())
   userId    String

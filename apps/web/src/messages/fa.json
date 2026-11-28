@@ -21,7 +21,8 @@
     "allProducts": "همه محصولات",
     "freeDeliveryNote": "ارسال تازه با بسته‌بندی بهداشتی",
     "recommendedForYou": "پیشنهاد برای شما",
-    "recommendedHint": "بر اساس خریدها و سبد شما"
+    "recommendedHint": "بر اساس خریدها و سبد شما",
+    "campaignCode": "کد تخفیف"
   },
   "category": {
     "products": "محصول",
@@ -212,7 +213,11 @@
     "walletBalance": "موجودی کیف پول",
     "noAddresses": "هنوز آدرسی ثبت نشده است.",
     "forbidden": "به این صفحه دسترسی ندارید.",
-    "forbiddenHint": "با حساب درست وارد شوید یا به فروشگاه برگردید."
+    "forbiddenHint": "با حساب درست وارد شوید یا به فروشگاه برگردید.",
+    "topUpTitle": "شارژ کیف پول",
+    "topUpAmount": "مبلغ (تومان)",
+    "topUpSubmit": "ادامه و پرداخت",
+    "topUpError": "خطا"
   },
   "payment": {
     "mockTitle": "درگاه آزمایشی",
@@ -312,7 +317,7 @@
     "pending": "در انتظار",
     "walletBalance": "موجودی کیف پول",
     "generateDescription": "تولید پیش‌نویس توضیح",
-    "generateDescriptionHint": "پیش‌نویس با قالب ثابت ساخته می‌شود؛ پیش از ذخیره ویرایشش کنید.",
+    "generateDescriptionHint": "پیش‌نویس با هوش مصنوعی ساخته می‌شود؛ پیش از ذخیره ویرایشش کنید.",
     "dailySales": "فروش روزانه (۱۴ روز اخیر)"
   },
   "admin": {
@@ -435,7 +440,18 @@
     "createPlan": "ساخت پلن",
     "deletePlan": "حذف پلن",
     "dropRootHint": "دسته را اینجا رها کنید تا به سطح اصلی برگردد (یا روی هر دسته رها کنید تا زیرمجموعه‌اش شود)",
-    "tickets": "تیکت‌های پشتیبانی"
+    "tickets": "تیکت‌های پشتیبانی",
+    "campaigns": "کمپین‌ها",
+    "createCampaign": "ساخت کمپین",
+    "editCampaign": "ویرایش کمپین",
+    "deleteCampaign": "حذف کمپین",
+    "noCampaigns": "هنوز کمپینی نیست.",
+    "campaignTitle": "عنوان کمپین",
+    "campaignDescription": "توضیح کمپین",
+    "campaignDiscountCode": "کد تخفیف (اختیاری)",
+    "campaignLink": "لینک (اختیاری)",
+    "bulkPublish": "انتشار گروهی",
+    "bulkArchive": "بایگانی گروهی"
   },
   "common": {
     "search": "جستجو",
@@ -485,7 +501,13 @@
     "periodDays": "روز",
     "subscribeError": "اشتراک انجام نشد",
     "subscribed": "اشتراک با موفقیت فعال شد.",
-    "currentPlan": "پلن فعلی"
+    "currentPlan": "پلن فعلی",
+    "autoRenew": "تمدید خودکار",
+    "autoRenewOn": "تمدید خودکار فعال است",
+    "autoRenewOff": "تمدید خودکار غیرفعال است",
+    "enableAutoRenew": "فعال‌کردن تمدید خودکار",
+    "disableAutoRenew": "غیرفعال‌کردن تمدید خودکار",
+    "changePlan": "تغییر پلن"
   },
   "notifications": {
     "title": "اعلان‌ها",
@@ -499,7 +521,8 @@
     "vendorApproved": "فروشگاه شما تایید شد",
     "vendorRejected": "فروشگاه شما رد شد",
     "payoutStatus": "وضعیت تسویه تغییر کرد",
-    "ticketReply": "پاسخ پشتیبانی دریافت شد"
+    "ticketReply": "پاسخ پشتیبانی دریافت شد",
+    "subscriptionRenewed": "اشتراک شما به‌صورت خودکار تمدید شد"
   },
   "assistant": {
     "title": "دستیار سبزینه",

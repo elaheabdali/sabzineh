@@ -15,6 +15,7 @@ const TYPE_LABEL: Record<string, string> = {
   "vendor-rejected": "vendorRejected",
   "payout-status": "payoutStatus",
   "ticket-reply": "ticketReply",
+  "subscription-renewed": "subscriptionRenewed",
 };
 
 /**
