@@ -6,6 +6,7 @@ import {
   getDataStore,
   type AdminStats,
   type BannerInput,
+  type CampaignInput,
   type DiscountInput,
   type DiscountRecord,
   type OrderFilters,
@@ -556,6 +557,29 @@ export async function setProductStatusAsAdmin(
   });
 }
 
+/**
+ * Phase 6: bulk status change from the DataTable selection. Each
+ * product goes through the single-item path (so every change is
+ * audit-logged); missing ids are skipped and counted, not fatal.
+ */
+export async function setProductsStatusAsAdmin(
+  adminId: string,
+  productIds: string[],
+  status: "DRAFT" | "PUBLISHED" | "ARCHIVED",
+): Promise<{ updated: number; skipped: number }> {
+  let updated = 0;
+  let skipped = 0;
+  for (const productId of productIds) {
+    try {
+      await setProductStatusAsAdmin(adminId, productId, status);
+      updated += 1;
+    } catch {
+      skipped += 1;
+    }
+  }
+  return { updated, skipped };
+}
+
 // ---------------------------------------------------------------------------
 // Banner management (Phase 3)
 // ---------------------------------------------------------------------------
@@ -602,6 +626,75 @@ export async function deleteBannerAsAdmin(adminId: string, id: string): Promise<
     actorId: adminId,
     action: "banner.delete",
     entity: "Banner",
+    entityId: id,
+    meta: {},
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Campaign management (Phase 6)
+// ---------------------------------------------------------------------------
+
+export async function listAdminCampaigns() {
+  return getDataStore().listCampaigns();
+}
+
+/** Campaigns currently visible on the storefront: active and inside their window. */
+export async function listLiveCampaigns(now: Date = new Date()) {
+  const all = await getDataStore().listCampaigns();
+  return all.filter((c) => c.active && c.startsAt <= now && c.endsAt >= now);
+}
+
+export async function createCampaignAsAdmin(
+  adminId: string,
+  input: CampaignInput,
+): Promise<void> {
+  if (!input.title.trim() || !input.description.trim()) throw new AdminError("invalid-input");
+  if (input.endsAt.getTime() <= input.startsAt.getTime()) throw new AdminError("invalid-input");
+  const created = await getDataStore().createCampaign({
+    ...input,
+    title: input.title.trim(),
+    description: input.description.trim(),
+  });
+  await getBillingStore().createAuditLog({
+    actorId: adminId,
+    action: "campaign.create",
+    entity: "Campaign",
+    entityId: created.id,
+    meta: { discountCode: created.discountCode },
+  });
+}
+
+export async function updateCampaignAsAdmin(
+  adminId: string,
+  id: string,
+  patch: Partial<CampaignInput>,
+): Promise<void> {
+  if (
+    patch.startsAt &&
+    patch.endsAt &&
+    patch.endsAt.getTime() <= patch.startsAt.getTime()
+  ) {
+    throw new AdminError("invalid-input");
+  }
+  const updated = await getDataStore().updateCampaign(id, patch);
+  if (!updated) throw new AdminError("not-found");
+  await getBillingStore().createAuditLog({
+    actorId: adminId,
+    action: "campaign.update",
+    entity: "Campaign",
+    entityId: id,
+    meta: { active: updated.active },
+  });
+}
+
+export async function deleteCampaignAsAdmin(adminId: string, id: string): Promise<void> {
+  const deleted = await getDataStore().deleteCampaign(id);
+  if (!deleted) throw new AdminError("not-found");
+  await getBillingStore().createAuditLog({
+    actorId: adminId,
+    action: "campaign.delete",
+    entity: "Campaign",
     entityId: id,
     meta: {},
   });
