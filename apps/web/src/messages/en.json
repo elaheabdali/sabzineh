@@ -434,7 +434,8 @@
     "plans": "Plans",
     "createPlan": "Create plan",
     "deletePlan": "Delete plan",
-    "dropRootHint": "Drop a category here to move it to the top level (or drop it onto another category to nest it)"
+    "dropRootHint": "Drop a category here to move it to the top level (or drop it onto another category to nest it)",
+    "tickets": "Support tickets"
   },
   "common": {
     "search": "Search",
@@ -497,7 +498,8 @@
     "boxGenerated": "Your weekly box is ready",
     "vendorApproved": "Your shop was approved",
     "vendorRejected": "Your shop was rejected",
-    "payoutStatus": "Payout status changed"
+    "payoutStatus": "Payout status changed",
+    "ticketReply": "Support replied to your ticket"
   },
   "assistant": {
     "title": "Sabzineh assistant",
@@ -519,5 +521,27 @@
     "cartCategory": "Same category as your cart",
     "viewed": "You viewed this before",
     "bestseller": "Best-selling and popular"
+  },
+  "support": {
+    "title": "Support",
+    "newTicket": "New ticket",
+    "subject": "Subject",
+    "message": "Message",
+    "send": "Send",
+    "reply": "Reply",
+    "empty": "You have not opened any tickets yet.",
+    "statusOpen": "Open",
+    "statusInProgress": "In progress",
+    "statusClosed": "Closed",
+    "closedNote": "This ticket is closed and cannot be replied to.",
+    "supportTeam": "Sabzineh support",
+    "you": "You",
+    "requester": "Requester",
+    "queueEmpty": "No tickets in the support queue.",
+    "close": "Close ticket",
+    "reopen": "Reopen",
+    "markInProgress": "In progress",
+    "error": "Error",
+    "created": "Your ticket was created."
   }
 }

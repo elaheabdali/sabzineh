@@ -18,6 +18,9 @@ export function Footer({ locale }: { locale: Locale }) {
           <Link href="/account/orders" className="hover:underline">
             {locale === "fa" ? "سفارش‌های من" : "My orders"}
           </Link>
+          <Link href="/account/support" className="hover:underline">
+            {locale === "fa" ? "پشتیبانی" : "Support"}
+          </Link>
           <Link href="/vendor/dashboard" className="hover:underline">
             {locale === "fa" ? "پنل فروشنده" : "Vendor panel"}
           </Link>

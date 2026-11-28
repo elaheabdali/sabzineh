@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
-import { ArrowLeft, ArrowRight, ImagePlus, X } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { ArrowLeft, ArrowRight, Crop, ImagePlus, X } from "lucide-react";
 import { cn } from "../cn";
 
 export interface UploadFileItem {
@@ -28,9 +28,11 @@ const DEFAULT_ACCEPT = "image/jpeg,image/png,image/webp";
  * Full uploader shell (vendor product form, admin banners):
  * drag-and-drop, multiple files, previews, reorder-safe ids,
  * per-file type/size errors with retry (remove + re-add), progress
- * slot, and Phase 3 reorder controls (move earlier / later buttons,
- * keyboard- and screen-reader-friendly). Actual upload to storage
- * lands in Week 5; Week 1 validates + previews.
+ * slot, Phase 3 reorder controls (move earlier / later buttons,
+ * keyboard- and screen-reader-friendly), and a Phase 5 square-crop
+ * dialog (zoom + pan sliders, canvas-rendered, no dependency).
+ * Uploading itself is the consumer's job (it owns the endpoint);
+ * this component manages selection, order and the File objects.
  */
 export function Uploader({
   files,
@@ -89,6 +91,21 @@ export function Uploader({
     const [item] = next.splice(index, 1);
     next.splice(target, 0, item);
     onFilesChange(next);
+  };
+
+  const [cropId, setCropId] = useState<string | null>(null);
+  const cropItem = files.find((f) => f.id === cropId && !f.error && f.previewUrl);
+
+  const applyCrop = (item: UploadFileItem, cropped: File) => {
+    URL.revokeObjectURL(item.previewUrl);
+    onFilesChange(
+      files.map((f) =>
+        f.id === item.id
+          ? { ...f, file: cropped, previewUrl: URL.createObjectURL(cropped), progress: undefined }
+          : f,
+      ),
+    );
+    setCropId(null);
   };
 
   return (
@@ -163,20 +180,182 @@ export function Uploader({
                   <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
                 </button>
               </span>
-              <button
-                type="button"
-                aria-label={`Remove ${item.file.name}`}
-                onClick={() =>
-                  onFilesChange(files.filter((f) => f.id !== item.id))
-                }
-                className="absolute end-1 top-1 cursor-pointer rounded-full bg-white p-1 shadow hover:bg-cream-100"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
+              <span className="absolute end-1 top-1 flex gap-1">
+                {item.previewUrl && !item.error ? (
+                  <button
+                    type="button"
+                    aria-label={`Crop ${item.file.name}`}
+                    onClick={() => setCropId(item.id)}
+                    className="cursor-pointer rounded-full bg-white p-1 shadow hover:bg-cream-100"
+                  >
+                    <Crop className="size-4" aria-hidden="true" />
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  aria-label={`Remove ${item.file.name}`}
+                  onClick={() =>
+                    onFilesChange(files.filter((f) => f.id !== item.id))
+                  }
+                  className="cursor-pointer rounded-full bg-white p-1 shadow hover:bg-cream-100"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              </span>
             </li>
           ))}
         </ul>
       ) : null}
+      {cropItem ? (
+        <ImageCropDialog
+          item={cropItem}
+          onApply={(cropped) => applyCrop(cropItem, cropped)}
+          onClose={() => setCropId(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Square crop dialog: zoom + horizontal/vertical pan sliders over a
+ * live preview; Apply renders the selected square to an 800×800
+ * canvas and hands back a JPEG File. Dependency-free by design.
+ */
+function ImageCropDialog({
+  item,
+  onApply,
+  onClose,
+}: {
+  item: UploadFileItem;
+  onApply: (file: File) => void;
+  onClose: () => void;
+}) {
+  const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [ox, setOx] = useState(0);
+  const [oy, setOy] = useState(0);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => setNatural({ w: img.naturalWidth, h: img.naturalHeight });
+    img.src = item.previewUrl;
+  }, [item.previewUrl]);
+
+  // Crop square in source pixels: the shorter side at zoom 1,
+  // shrinking as zoom grows; pan offsets move its centre within the
+  // slack on each axis.
+  const side = natural ? Math.min(natural.w, natural.h) / zoom : 0;
+  const sx = natural ? Math.min(Math.max((natural.w - side) / 2 + ox * ((natural.w - side) / 2), 0), natural.w - side) : 0;
+  const sy = natural ? Math.min(Math.max((natural.h - side) / 2 + oy * ((natural.h - side) / 2), 0), natural.h - side) : 0;
+
+  const apply = () => {
+    if (!natural || side === 0) return;
+    setBusy(true);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 800;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return setBusy(false);
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, 800, 800);
+      canvas.toBlob(
+        (blob) => {
+          setBusy(false);
+          if (!blob) return;
+          const name = item.file.name.replace(/\.[^.]+$/, "") + "-cropped.jpg";
+          onApply(new File([blob], name, { type: "image/jpeg" }));
+        },
+        "image/jpeg",
+        0.9,
+      );
+    };
+    img.src = item.previewUrl;
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Crop ${item.file.name}`}
+    >
+      <div className="flex w-full max-w-md flex-col gap-4 rounded-2xl bg-white p-5">
+        <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-cream-100">
+          {natural && side > 0 ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={item.previewUrl}
+              alt=""
+              className="absolute max-w-none"
+              style={{
+                width: `${(natural.w / side) * 100}%`,
+                height: `${(natural.h / side) * 100}%`,
+                left: `${-(sx / side) * 100}%`,
+                top: `${-(sy / side) * 100}%`,
+              }}
+            />
+          ) : null}
+        </div>
+        <label className="flex items-center gap-3 text-sm">
+          <span className="w-16 shrink-0">Zoom</span>
+          <input
+            type="range"
+            min={1}
+            max={3}
+            step={0.01}
+            value={zoom}
+            onChange={(e) => setZoom(Number(e.target.value))}
+            className="w-full"
+            aria-label="Zoom"
+          />
+        </label>
+        <label className="flex items-center gap-3 text-sm">
+          <span className="w-16 shrink-0">Horizontal</span>
+          <input
+            type="range"
+            min={-1}
+            max={1}
+            step={0.01}
+            value={ox}
+            onChange={(e) => setOx(Number(e.target.value))}
+            className="w-full"
+            aria-label="Horizontal position"
+          />
+        </label>
+        <label className="flex items-center gap-3 text-sm">
+          <span className="w-16 shrink-0">Vertical</span>
+          <input
+            type="range"
+            min={-1}
+            max={1}
+            step={0.01}
+            value={oy}
+            onChange={(e) => setOy(Number(e.target.value))}
+            className="w-full"
+            aria-label="Vertical position"
+          />
+        </label>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="cursor-pointer rounded-full bg-cream-100 px-4 py-2 text-sm font-bold text-ink-900 hover:bg-cream-200"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={apply}
+            disabled={busy || !natural}
+            className="cursor-pointer rounded-full bg-leaf-700 px-4 py-2 text-sm font-bold text-white hover:bg-leaf-800 disabled:opacity-50"
+          >
+            Apply crop
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

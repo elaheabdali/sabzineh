@@ -16,6 +16,7 @@ export async function AdminNav() {
     { href: "/admin/plans", label: t("plans") },
     { href: "/admin/reports", label: t("reports") },
     { href: "/admin/payouts", label: t("payouts") },
+    { href: "/admin/tickets", label: t("tickets") },
     { href: "/admin/audit", label: t("audit") },
   ];
   return (
