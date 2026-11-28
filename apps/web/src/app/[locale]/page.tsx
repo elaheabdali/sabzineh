@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { buildCategoryTree, products, vendors } from "@/data/seed";
@@ -95,12 +96,13 @@ export default async function HomePage({ params }: HomePageProps) {
             </dl>
           </div>
           <div className="relative mx-auto w-full max-w-lg">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <Image
               src="https://1ganf4wfusyxryi8.public.blob.vercel-storage.com/uploads/cmx05rcjd0000zsvu4oogilhc/133708d0-33ce-4ba3-a13b-c30508c02897-soD4QT8vDd8XQv6xnLpuh7a5P9YqId.jpg"
               alt={t("heroTitle")}
               width={1200}
               height={900}
+              priority
+              sizes="(max-width: 1024px) 100vw, 512px"
               className="aspect-[4/3] w-full rounded-[2rem] object-cover shadow-lift"
             />
             <div className="absolute -bottom-5 start-5 animate-float rounded-2xl bg-white/95 px-4 py-3 text-ink-900 shadow-lift backdrop-blur">
@@ -165,13 +167,12 @@ export default async function HomePage({ params }: HomePageProps) {
                   href={`/category/${node.slug}`}
                   className="group block overflow-hidden rounded-3xl bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <Image
                     src={categoryImages[node.slug] ?? categoryImages["fruits-vegetables"]}
                     alt={loc === "fa" ? node.nameFa : node.nameEn}
                     width={600}
                     height={450}
-                    loading="lazy"
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
                     className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105"
                   />
                   <span className="block p-3.5">
