@@ -1,10 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { DataTable } from "@sabzineh/ui";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { formatPrice } from "@/lib/format";
-import { setProductStatusAction } from "@/server/admin/actions";
+import { setProductStatusAction, setProductsStatusAction } from "@/server/admin/actions";
 import type { AdminProductRow } from "@/server/admin/service";
 import type { Locale } from "@/i18n/routing";
 
@@ -36,6 +37,17 @@ export function AdminProductsTable({
   const t = useTranslations("admin");
   const router = useRouter();
   const pathname = usePathname();
+  // Phase 6: bulk selection for publish/archive over the DataTable.
+  const [selected, setSelected] = useState<string[]>([]);
+
+  const onBulkAction = async (actionKey: string, ids: string[]) => {
+    const status = actionKey === "publish" ? "PUBLISHED" : "ARCHIVED";
+    const result = await setProductsStatusAction(ids, status);
+    if (result.ok) {
+      setSelected([]);
+      router.refresh();
+    }
+  };
 
   const navigate = (patch: Record<string, string | undefined>) => {
     const params = new URLSearchParams();
@@ -116,6 +128,13 @@ export function AdminProductsTable({
       sort={{ key: sort, dir }}
       onSortChange={(key, nextDir) => navigate({ sort: key, dir: nextDir, page: "1" })}
       emptyMessage={t("noProducts")}
+      selected={selected}
+      onSelectionChange={setSelected}
+      bulkActions={[
+        { key: "publish", label: t("bulkPublish") },
+        { key: "archive", label: t("bulkArchive") },
+      ]}
+      onBulkAction={onBulkAction}
     />
   );
 }

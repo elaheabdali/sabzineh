@@ -21,7 +21,8 @@
     "allProducts": "All products",
     "freeDeliveryNote": "Fresh delivery in hygienic packaging",
     "recommendedForYou": "Recommended for you",
-    "recommendedHint": "Based on your orders and cart"
+    "recommendedHint": "Based on your orders and cart",
+    "campaignCode": "Discount code"
   },
   "category": {
     "products": "products",
@@ -212,7 +213,11 @@
     "walletBalance": "Wallet balance",
     "noAddresses": "No saved addresses yet.",
     "forbidden": "You don't have access to this page.",
-    "forbiddenHint": "Sign in with the right account, or go back to the shop."
+    "forbiddenHint": "Sign in with the right account, or go back to the shop.",
+    "topUpTitle": "Top up wallet",
+    "topUpAmount": "Amount (Toman)",
+    "topUpSubmit": "Continue to payment",
+    "topUpError": "Error"
   },
   "payment": {
     "mockTitle": "Mock gateway",
@@ -420,8 +425,8 @@
     "linkUrl": "Link URL",
     "imageUrl": "Image URL",
     "bannerImage": "Banner image",
-    "startsAt": "Starts at",
-    "endsAt": "Ends at",
+    "startsAt": "Starts",
+    "endsAt": "Ends",
     "createBanner": "Create banner",
     "deleteBanner": "Delete banner",
     "noBanners": "No banners yet",
@@ -435,7 +440,18 @@
     "createPlan": "Create plan",
     "deletePlan": "Delete plan",
     "dropRootHint": "Drop a category here to move it to the top level (or drop it onto another category to nest it)",
-    "tickets": "Support tickets"
+    "tickets": "Support tickets",
+    "campaigns": "Campaigns",
+    "createCampaign": "Create campaign",
+    "editCampaign": "Edit campaign",
+    "deleteCampaign": "Delete campaign",
+    "noCampaigns": "No campaigns yet.",
+    "campaignTitle": "Campaign title",
+    "campaignDescription": "Description",
+    "campaignDiscountCode": "Discount code (optional)",
+    "campaignLink": "Link (optional)",
+    "bulkPublish": "Publish selected",
+    "bulkArchive": "Archive selected"
   },
   "common": {
     "search": "Search",
@@ -485,7 +501,13 @@
     "periodDays": "days",
     "subscribeError": "Subscription failed",
     "subscribed": "Subscription activated.",
-    "currentPlan": "Current plan"
+    "currentPlan": "Current plan",
+    "autoRenew": "Auto-renew",
+    "autoRenewOn": "Auto-renew is on",
+    "autoRenewOff": "Auto-renew is off",
+    "enableAutoRenew": "Enable auto-renew",
+    "disableAutoRenew": "Disable auto-renew",
+    "changePlan": "Change plan"
   },
   "notifications": {
     "title": "Notifications",
@@ -499,7 +521,8 @@
     "vendorApproved": "Your shop was approved",
     "vendorRejected": "Your shop was rejected",
     "payoutStatus": "Payout status changed",
-    "ticketReply": "Support replied to your ticket"
+    "ticketReply": "Support replied to your ticket",
+    "subscriptionRenewed": "Your subscription was auto-renewed"
   },
   "assistant": {
     "title": "Sabzineh assistant",
