@@ -44,6 +44,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "not-configured" }, { status: 503 });
     }
     console.error("upload failed", error);
-    return NextResponse.json({ error: "upload-failed" }, { status: 502 });
+    return NextResponse.json(
+      {
+        error: "upload-failed",
+        detail: error instanceof UploadError ? error.detail : undefined,
+      },
+      { status: 502 },
+    );
   }
 }
