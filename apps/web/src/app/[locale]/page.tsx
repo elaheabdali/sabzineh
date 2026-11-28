@@ -38,16 +38,16 @@ export default async function HomePage({ params }: HomePageProps) {
   const num = (n: number) => n.toLocaleString(loc === "fa" ? "fa-IR" : "en-US");
   const categoryImages: Record<string, string> = {
     "fruits-vegetables":
-      "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=80",
-    dairy: "https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=900&q=80",
+      "https://1ganf4wfusyxryi8.public.blob.vercel-storage.com/uploads/cmx05rcjd0000zsvu4oogilhc/133708d0-33ce-4ba3-a13b-c30508c02897-soD4QT8vDd8XQv6xnLpuh7a5P9YqId.jpg",
+    dairy: "https://1ganf4wfusyxryi8.public.blob.vercel-storage.com/uploads/cmx05rcjd0000zsvu4oogilhc/33c345e1-c9d3-485f-adf5-bc346aed9b71-sV1iqqmqmkpNdZtocmGPJk2HoqR7Kd.jpg",
     "bread-grains":
-      "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80",
+      "https://1ganf4wfusyxryi8.public.blob.vercel-storage.com/uploads/cmx05rcjd0000zsvu4oogilhc/b29d0be6-d853-41fc-811a-794e79f8e9a4-luFbbgzjKYx9UZedZsDHawQFl3n1nc.jpg",
     "honey-jam":
-      "https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=900&q=80",
+      "https://1ganf4wfusyxryi8.public.blob.vercel-storage.com/uploads/cmx05rcjd0000zsvu4oogilhc/2867b958-d912-4b6a-9857-8a4213c0a349-kruUvTEij2DBt72gxlOWVCHVpnzxWK.jpg",
     "oils-spices":
-      "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=900&q=80",
+      "https://1ganf4wfusyxryi8.public.blob.vercel-storage.com/uploads/cmx05rcjd0000zsvu4oogilhc/935eab0b-91da-4e03-a49b-136b953360f7-GdOE6g5xpu2dzTcOX6UwxhIyxA5uYx.jpg",
     drinks:
-      "https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=900&q=80",
+      "https://1ganf4wfusyxryi8.public.blob.vercel-storage.com/uploads/cmx05rcjd0000zsvu4oogilhc/a347d436-601a-4517-8360-e5a88816a62a-PF7pLGc2S9e6O1bfcx1pac8rlv33GJ.jpg",
   };
 
   return (
@@ -97,7 +97,7 @@ export default async function HomePage({ params }: HomePageProps) {
           <div className="relative mx-auto w-full max-w-lg">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80"
+              src="https://1ganf4wfusyxryi8.public.blob.vercel-storage.com/uploads/cmx05rcjd0000zsvu4oogilhc/133708d0-33ce-4ba3-a13b-c30508c02897-soD4QT8vDd8XQv6xnLpuh7a5P9YqId.jpg"
               alt={t("heroTitle")}
               width={1200}
               height={900}
