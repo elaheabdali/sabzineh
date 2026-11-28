@@ -317,7 +317,7 @@
     "pending": "در انتظار",
     "walletBalance": "موجودی کیف پول",
     "generateDescription": "تولید پیش‌نویس توضیح",
-    "generateDescriptionHint": "پیش‌نویس با قالب ثابت ساخته می‌شود؛ پیش از ذخیره ویرایشش کنید.",
+    "generateDescriptionHint": "پیش‌نویس با هوش مصنوعی ساخته می‌شود؛ پیش از ذخیره ویرایشش کنید.",
     "dailySales": "فروش روزانه (۱۴ روز اخیر)"
   },
   "admin": {
