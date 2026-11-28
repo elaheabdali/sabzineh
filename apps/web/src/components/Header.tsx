@@ -36,7 +36,7 @@ export function Header({ locale, categoryTree, sessionUser }: HeaderProps) {
   const otherLocale: Locale = locale === "fa" ? "en" : "fa";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-cream-200 bg-cream-50/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-cream-200 bg-cream-50/95 shadow-[0_10px_36px_-20px_rgb(28_61_26/0.35)] backdrop-blur">
       <div className="mx-auto flex w-full max-w-7xl items-center gap-4 px-4 py-3">
         <button
           type="button"

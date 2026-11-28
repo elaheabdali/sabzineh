@@ -112,9 +112,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
       <div className="grid gap-8 md:grid-cols-2">
         <ProductGallery title={product.title} images={product.images} />
         <div className="flex flex-col gap-4">
-          <h1 className="text-2xl font-black leading-snug text-ink-900">{product.title}</h1>
+          <h1 className="text-3xl font-black leading-snug text-ink-900">{product.title}</h1>
           {vendor ? (
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-ink-500">
               {t("vendor")}:{" "}
               <Link href={`/search?vendor=${vendor.id}`} className="font-medium text-leaf-700 hover:underline">
                 {vendor.shopName}
@@ -125,31 +125,40 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </span>
             </p>
           ) : null}
-          <p className="text-sm leading-7 text-neutral-600">{product.description}</p>
+          <p className="text-sm leading-8 text-ink-600">{product.description}</p>
           <div className="flex flex-wrap gap-2">
             {product.organic ? (
-              <span className="rounded-full bg-leaf-100 px-3 py-1 text-xs font-medium text-leaf-700">
+              <span className="rounded-full bg-leaf-600 px-3 py-1 text-xs font-bold text-white">
                 {t("organic")}
               </span>
             ) : null}
             {product.glutenFree ? (
-              <span className="rounded-full bg-leaf-100 px-3 py-1 text-xs font-medium text-leaf-700">
+              <span className="rounded-full bg-leaf-100 px-3 py-1 text-xs font-bold text-leaf-700">
                 {t("glutenFree")}
               </span>
             ) : null}
-            <span className="rounded-full bg-cream-100 px-3 py-1 text-xs text-neutral-600" aria-label={`Rating ${product.rating} of 5`}>
+            {product.local ? (
+              <span className="rounded-full bg-clay-500 px-3 py-1 text-xs font-bold text-white">
+                {t("local")}
+              </span>
+            ) : null}
+            <span className="rounded-full bg-saffron-100 px-3 py-1 text-xs font-bold text-saffron-600" aria-label={`Rating ${product.rating} of 5`}>
               ★ {product.rating.toLocaleString(loc === "fa" ? "fa-IR" : "en-US")} / ۵
             </span>
           </div>
-          <p className="text-2xl font-black text-leaf-700">
-            {formatPrice(product.price, loc)}
-            {product.compareAtPrice ? (
-              <span className="ms-2 text-base font-normal text-neutral-400 line-through">
-                {formatPrice(product.compareAtPrice, loc)}
-              </span>
-            ) : null}
-          </p>
-          <ProductPurchaseBox productId={product.id} stock={product.stock} locale={loc} />
+          <div className="rounded-3xl bg-cream-100 p-5">
+            <p className="text-2xl font-black text-leaf-700">
+              {formatPrice(product.price, loc)}
+              {product.compareAtPrice ? (
+                <span className="ms-2 text-base font-normal text-ink-500 line-through">
+                  {formatPrice(product.compareAtPrice, loc)}
+                </span>
+              ) : null}
+            </p>
+            <div className="mt-3">
+              <ProductPurchaseBox productId={product.id} stock={product.stock} locale={loc} />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -162,7 +171,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         ) : (
           <ul className="mt-4 flex flex-col gap-3">
             {reviews.map((review) => (
-              <li key={review.id} className="rounded-2xl border border-cream-200 bg-white p-4">
+              <li key={review.id} className="rounded-3xl bg-white p-5 shadow-card">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-bold text-ink-900">{review.author}</span>
                   <span className="text-xs text-neutral-600">
