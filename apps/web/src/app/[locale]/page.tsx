@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { buildCategoryTree, products, vendors } from "@/data/seed";
 import { getDataStore } from "@/server/store";
+import { listLiveCampaigns } from "@/server/admin/service";
 import { ProductCard } from "@/components/ProductCard";
 import { RecommendationsSection } from "@/components/RecommendationsSection";
 import { JsonLd } from "@/components/JsonLd";
@@ -30,6 +31,8 @@ export default async function HomePage({ params }: HomePageProps) {
   );
   const hero = banners.find((b) => b.placement === "HOME_HERO");
   const strip = banners.find((b) => b.placement === "HOME_STRIP");
+  // Phase 6: live campaigns (active + inside their window).
+  const campaigns = await listLiveCampaigns(now);
 
   return (
     <div className="flex flex-col gap-12 pt-8">
@@ -59,6 +62,33 @@ export default async function HomePage({ params }: HomePageProps) {
           ) : null}
         </section>
       ) : null}
+
+      {campaigns.map((campaign) => (
+        <section
+          key={campaign.id}
+          aria-label={campaign.title}
+          data-testid="home-campaign"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4"
+        >
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-black text-amber-900">{campaign.title}</p>
+            <p className="text-sm text-amber-800">{campaign.description}</p>
+            {campaign.discountCode ? (
+              <p className="text-xs font-bold text-amber-900">
+                {t("campaignCode")}: <span dir="ltr">{campaign.discountCode}</span>
+              </p>
+            ) : null}
+          </div>
+          {campaign.linkUrl ? (
+            <Link
+              href={campaign.linkUrl.replace(/^\/(fa|en)/, "")}
+              className="text-sm font-bold text-amber-800 hover:underline"
+            >
+              {t("heroCta")}
+            </Link>
+          ) : null}
+        </section>
+      ))}
 
       <section aria-labelledby="home-categories">
         <h2 id="home-categories" className="text-xl font-black text-ink-900">
