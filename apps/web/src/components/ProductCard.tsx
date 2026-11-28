@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { formatPrice } from "@/lib/format";
@@ -30,13 +31,12 @@ export function ProductCard({ product, locale }: ProductCardProps) {
       className="group flex flex-col overflow-hidden rounded-3xl bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift"
     >
       <Link href={`/product/${product.slug}`} aria-label={product.title} className="relative block overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src={product.images?.[0] ?? placeholderImage(product.title)}
           alt={product.title}
           width={800}
           height={800}
-          loading="lazy"
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
           className="aspect-square w-full object-cover transition duration-500 group-hover:scale-105"
         />
         <div className="absolute start-3 top-3 flex flex-col items-start gap-1.5">

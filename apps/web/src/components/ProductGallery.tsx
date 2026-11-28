@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { placeholderImage } from "@/data/seed";
 
@@ -18,12 +19,13 @@ export function ProductGallery({ title, images }: { title: string; images?: stri
       : [0, 1, 2].map((variant) => placeholderImage(title, variant));
   return (
     <div className="flex flex-col gap-3" role="group" aria-label={t("gallery")}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <Image
         src={galleryImages[selected]}
         alt={title}
         width={800}
         height={800}
+        priority
+        sizes="(max-width: 1024px) 100vw, 576px"
         data-testid="gallery-main"
         className="aspect-square w-full rounded-[2rem] object-cover shadow-card"
       />
@@ -43,8 +45,7 @@ export function ProductGallery({ title, images }: { title: string; images?: stri
                 : "cursor-pointer overflow-hidden rounded-2xl opacity-75 transition hover:opacity-100"
             }
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt="" width={96} height={96} className="size-24 object-cover" />
+            <Image src={src} alt="" width={96} height={96} sizes="96px" className="size-24 object-cover" />
           </button>
         ))}
       </div>
