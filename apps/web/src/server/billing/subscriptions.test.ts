@@ -7,6 +7,7 @@ import { finalizePayment } from "@/server/orders/service";
 import {
   allocateBoxPrices,
   cancelSubscription,
+  changeSubscriptionPlan,
   commissionRateForVendor,
   generateWeeklyBox,
   getSubscriptionDetail,
@@ -14,7 +15,10 @@ import {
   nextDeliveryDate,
   pauseSubscription,
   pickBoxContents,
+  planChangeNet,
+  resolveActiveSubscription,
   resumeSubscription,
+  setSubscriptionAutoRenew,
   skipNextWeek,
   subscribeToBox,
   subscribeToVendorPlan,
@@ -280,5 +284,93 @@ describe("Phase 2 — subscription expiry", () => {
     // And the vendor may subscribe again after expiry.
     const renewed = await subscribeToVendorPlan(user.id, "plan-vendor-basic", "wallet");
     expect(renewed.subscription?.status).toBe("ACTIVE");
+  });
+});
+
+describe("Phase 6 — auto-renewal", () => {
+  it("renews from the wallet when past due with autoRenew on and funds available", async () => {
+    const { user } = await makeVendor();
+    await getDataStore().applyWalletTransaction(user.id, 2_000_000, "TEST_TOPUP", "test");
+    const result = await subscribeToVendorPlan(user.id, "plan-vendor-basic", "wallet");
+    const subId = result.subscription!.id;
+    const balanceAfterSubscribe = await getDataStore().getWalletBalance(user.id);
+    await getBillingStore().updateSubscription(subId, {
+      currentPeriodEnd: new Date(Date.now() - 60_000),
+    });
+    const resolved = await resolveActiveSubscription(user.id, "VENDOR");
+    expect(resolved?.id).toBe(subId);
+    expect(resolved!.currentPeriodEnd.getTime()).toBeGreaterThan(Date.now());
+    // Renewal charged exactly one more basic period (290_000).
+    expect(await getDataStore().getWalletBalance(user.id)).toBe(balanceAfterSubscribe - 290_000);
+    const stored = await getBillingStore().getSubscriptionById(subId);
+    expect(stored?.status).toBe("ACTIVE");
+  });
+
+  it("expires instead when the wallet cannot cover the renewal", async () => {
+    const { user } = await makeVendor();
+    await getDataStore().applyWalletTransaction(user.id, 300_000, "TEST_TOPUP", "test");
+    const result = await subscribeToVendorPlan(user.id, "plan-vendor-basic", "wallet");
+    const subId = result.subscription!.id;
+    // Wallet now holds 10_000 — not enough for another 290_000 period.
+    await getBillingStore().updateSubscription(subId, {
+      currentPeriodEnd: new Date(Date.now() - 60_000),
+    });
+    expect(await resolveActiveSubscription(user.id, "VENDOR")).toBeNull();
+    const stored = await getBillingStore().getSubscriptionById(subId);
+    expect(stored?.status).toBe("EXPIRED");
+  });
+
+  it("expires without charging when autoRenew is off", async () => {
+    const { user } = await makeVendor();
+    await getDataStore().applyWalletTransaction(user.id, 2_000_000, "TEST_TOPUP", "test");
+    const result = await subscribeToVendorPlan(user.id, "plan-vendor-basic", "wallet");
+    const subId = result.subscription!.id;
+    await setSubscriptionAutoRenew(user.id, subId, false);
+    const balance = await getDataStore().getWalletBalance(user.id);
+    await getBillingStore().updateSubscription(subId, {
+      currentPeriodEnd: new Date(Date.now() - 60_000),
+    });
+    expect(await resolveActiveSubscription(user.id, "VENDOR")).toBeNull();
+    expect(await getDataStore().getWalletBalance(user.id)).toBe(balance);
+  });
+});
+
+describe("Phase 6 — change plan", () => {
+  it("planChangeNet prorates the difference over the remaining days", () => {
+    const basic = { id: "b", kind: "VENDOR" as const, title: "Basic", price: 290_000, periodDays: 30, features: {} };
+    const pro = { id: "p", kind: "VENDOR" as const, title: "Pro", price: 590_000, periodDays: 30, features: {} };
+    const halfPeriod = 15 * 24 * 60 * 60 * 1000;
+    expect(planChangeNet(basic, pro, halfPeriod)).toBe(150_000);
+    expect(planChangeNet(pro, basic, halfPeriod)).toBe(-150_000);
+    expect(planChangeNet(basic, pro, 0)).toBe(0);
+  });
+
+  it("upgrading debits the pro-rated difference and keeps the period end", async () => {
+    const { user, vendorId } = await makeVendor();
+    await getDataStore().applyWalletTransaction(user.id, 2_000_000, "TEST_TOPUP", "test");
+    const result = await subscribeToVendorPlan(user.id, "plan-vendor-basic", "wallet");
+    const subId = result.subscription!.id;
+    const endBefore = result.subscription!.currentPeriodEnd.getTime();
+    const balanceBefore = await getDataStore().getWalletBalance(user.id);
+    const updated = await changeSubscriptionPlan(user.id, subId, "plan-vendor-pro");
+    expect(updated.planId).toBe("plan-vendor-pro");
+    expect(updated.currentPeriodEnd.getTime()).toBe(endBefore);
+    const charged = balanceBefore - (await getDataStore().getWalletBalance(user.id));
+    expect(charged).toBeGreaterThan(0);
+    expect(charged).toBeLessThanOrEqual(300_000);
+    expect(await commissionRateForVendor(vendorId)).toBe(0.08);
+  });
+
+  it("rejects kind mismatches and other users' subscriptions", async () => {
+    const { user } = await makeVendor();
+    const other = await makeVendor();
+    await getDataStore().applyWalletTransaction(user.id, 2_000_000, "TEST_TOPUP", "test");
+    const result = await subscribeToVendorPlan(user.id, "plan-vendor-basic", "wallet");
+    await expect(
+      changeSubscriptionPlan(user.id, result.subscription!.id, "plan-box-weekly"),
+    ).rejects.toMatchObject({ code: "invalid-plan" });
+    await expect(
+      changeSubscriptionPlan(other.user.id, result.subscription!.id, "plan-vendor-pro"),
+    ).rejects.toMatchObject({ code: "not-found" });
   });
 });

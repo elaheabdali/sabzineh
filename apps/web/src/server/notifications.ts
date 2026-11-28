@@ -27,6 +27,7 @@ export const NOTIFICATION_TYPES = [
   "vendor-rejected",
   "payout-status",
   "ticket-reply",
+  "subscription-renewed",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
