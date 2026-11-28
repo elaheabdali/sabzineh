@@ -5,13 +5,21 @@
  * the SDK itself speaks:
  *
  *   PUT https://vercel.com/api/blob/?pathname=<path>
- *   Authorization: Bearer <BLOB_READ_WRITE_TOKEN>
+ *   Authorization: Bearer <credential>
  *   x-content-type: <mime> · x-add-random-suffix: 1
  *   → { url, downloadUrl, pathname, contentType }
  *
- * The token is provisioned automatically when a Blob store is
- * connected to the project in the Vercel dashboard; it never reaches
- * the browser — uploads go through /api/upload.
+ * Two credential modes, resolved in the SDK's own order:
+ *  1. BLOB_READ_WRITE_TOKEN — the classic static token (code that
+ *     runs outside Vercel).
+ *  2. Vercel OIDC — the dashboard's current default when a store is
+ *     connected: Vercel injects a short-lived VERCEL_OIDC_TOKEN into
+ *     the runtime and the store is identified by BLOB_STORE_ID,
+ *     sent as the `x-vercel-blob-store-id` header (the SDK strips
+ *     the `store_` prefix). No static secret exists in this mode.
+ *
+ * Credentials never reach the browser — uploads go through
+ * /api/upload.
  */
 
 export type UploadErrorCode = "not-configured" | "upstream" | "invalid-response";
@@ -27,20 +35,41 @@ const BLOB_API_URL = process.env.VERCEL_BLOB_API_URL ?? "https://vercel.com/api/
 
 type FetchFn = typeof fetch;
 
+interface BlobAuth {
+  bearer: string;
+  storeIdHeader?: string;
+}
+
+function resolveBlobAuth(): BlobAuth | null {
+  const readWrite = process.env.BLOB_READ_WRITE_TOKEN;
+  if (readWrite) return { bearer: readWrite };
+
+  const oidc = process.env.VERCEL_OIDC_TOKEN;
+  const storeId = process.env.BLOB_STORE_ID;
+  if (oidc && storeId) {
+    return {
+      bearer: oidc,
+      storeIdHeader: storeId.startsWith("store_") ? storeId.slice("store_".length) : storeId,
+    };
+  }
+  return null;
+}
+
 export async function uploadToBlob(
   pathname: string,
   body: Uint8Array,
   contentType: string,
   fetchFn: FetchFn = fetch,
 ): Promise<string> {
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
-  if (!token) throw new UploadError("not-configured");
+  const auth = resolveBlobAuth();
+  if (!auth) throw new UploadError("not-configured");
 
   const url = `${BLOB_API_URL}/?pathname=${encodeURIComponent(pathname)}`;
   const response = await fetchFn(url, {
     method: "PUT",
     headers: {
-      authorization: `Bearer ${token}`,
+      authorization: `Bearer ${auth.bearer}`,
+      ...(auth.storeIdHeader ? { "x-vercel-blob-store-id": auth.storeIdHeader } : {}),
       "x-content-type": contentType,
       "x-add-random-suffix": "1",
     },

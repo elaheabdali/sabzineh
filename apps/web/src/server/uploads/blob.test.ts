@@ -37,6 +37,29 @@ describe("uploadToBlob", () => {
     expect(init.headers["x-add-random-suffix"]).toBe("1");
   });
 
+  it("authenticates with Vercel OIDC + store id when no static token exists", async () => {
+    delete process.env.BLOB_READ_WRITE_TOKEN;
+    process.env.VERCEL_OIDC_TOKEN = "oidc-test-token";
+    process.env.BLOB_STORE_ID = "store_AbC123";
+    try {
+      const fetchFn = vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ url: "https://store.public.blob.vercel-storage.com/uploads/x-abc.png" }),
+      })) as unknown as typeof fetch;
+
+      const url = await uploadToBlob("uploads/u1/pic.png", new Uint8Array([1]), "image/png", fetchFn);
+      expect(url).toContain("blob.vercel-storage.com");
+
+      const [, init] = (fetchFn as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+      expect(init.headers.authorization).toBe("Bearer oidc-test-token");
+      // The SDK strips the store_ prefix before sending the header.
+      expect(init.headers["x-vercel-blob-store-id"]).toBe("AbC123");
+    } finally {
+      delete process.env.VERCEL_OIDC_TOKEN;
+      delete process.env.BLOB_STORE_ID;
+    }
+  });
+
   it("maps upstream failures to an UploadError", async () => {
     process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_test_secret";
     const fetchFn = vi.fn(async () => ({ ok: false, json: async () => ({}) })) as unknown as typeof fetch;
