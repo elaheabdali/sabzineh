@@ -40,11 +40,14 @@ interface BlobAuth {
   storeIdHeader?: string;
 }
 
-function resolveBlobAuth(): BlobAuth | null {
+function resolveBlobAuth(requestOidcToken?: string): BlobAuth | null {
   const readWrite = process.env.BLOB_READ_WRITE_TOKEN;
   if (readWrite) return { bearer: readWrite };
 
-  const oidc = process.env.VERCEL_OIDC_TOKEN;
+  // In production the OIDC token arrives on the x-vercel-oidc-token
+  // request header (the env var is only a fallback) — exactly how
+  // @vercel/oidc's getVercelOidcToken resolves it for the SDK.
+  const oidc = requestOidcToken ?? process.env.VERCEL_OIDC_TOKEN;
   const storeId = process.env.BLOB_STORE_ID;
   if (oidc && storeId) {
     return {
@@ -60,8 +63,9 @@ export async function uploadToBlob(
   body: Uint8Array,
   contentType: string,
   fetchFn: FetchFn = fetch,
+  requestOidcToken?: string,
 ): Promise<string> {
-  const auth = resolveBlobAuth();
+  const auth = resolveBlobAuth(requestOidcToken);
   if (!auth) throw new UploadError("not-configured");
 
   const url = `${BLOB_API_URL}/?pathname=${encodeURIComponent(pathname)}`;
