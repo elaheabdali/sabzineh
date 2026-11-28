@@ -110,7 +110,7 @@ export interface BillingStore {
   ): Promise<SubscriptionRecord | null>;
   updateSubscription(
     id: string,
-    patch: { status?: SubscriptionStatus; currentPeriodEnd?: Date; autoRenew?: boolean },
+    patch: { status?: SubscriptionStatus; currentPeriodEnd?: Date; autoRenew?: boolean; planId?: string },
   ): Promise<SubscriptionRecord | null>;
 
   createBoxDelivery(input: {
@@ -331,7 +331,7 @@ export class PrismaBillingStore implements BillingStore {
 
   async updateSubscription(
     id: string,
-    patch: { status?: SubscriptionStatus; currentPeriodEnd?: Date; autoRenew?: boolean },
+    patch: { status?: SubscriptionStatus; currentPeriodEnd?: Date; autoRenew?: boolean; planId?: string },
   ): Promise<SubscriptionRecord | null> {
     const row = await this.prisma.subscription
       .update({ where: { id }, data: patch, include: subscriptionWithPlan })
@@ -617,7 +617,7 @@ export class MemoryBillingStore implements BillingStore {
 
   async updateSubscription(
     id: string,
-    patch: { status?: SubscriptionStatus; currentPeriodEnd?: Date; autoRenew?: boolean },
+    patch: { status?: SubscriptionStatus; currentPeriodEnd?: Date; autoRenew?: boolean; planId?: string },
   ): Promise<SubscriptionRecord | null> {
     this.ensureSeeded();
     const found = this.subscriptions.find((s) => s.id === id);

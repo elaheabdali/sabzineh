@@ -164,8 +164,7 @@ export interface VendorPlanInfo {
 export async function getVendorPlanInfo(vendorId: string): Promise<VendorPlanInfo | null> {
   const profile = await getVendorRepository().getVendorProfileById(vendorId);
   if (!profile) return null;
-  const store = getBillingStore();
-  const subscription = await store.getActiveSubscription(profile.userId, "VENDOR");
+  const subscription = await resolveActiveSubscription(profile.userId, "VENDOR");
   if (!subscription) return null;
   const plan = await getPlanById(subscription.planId);
   if (!plan) return null;
@@ -181,6 +180,10 @@ export interface SubscriptionDetail {
 
 export async function listMySubscriptions(userId: string): Promise<SubscriptionDetail[]> {
   const store = getBillingStore();
+  // Phase 6: settle renewals/expiry first so the list shows the
+  // current state, not a past-due ACTIVE row.
+  await resolveActiveSubscription(userId, "BOX");
+  await resolveActiveSubscription(userId, "VENDOR");
   const subs = await store.listSubscriptionsByUser(userId);
   const details: SubscriptionDetail[] = [];
   for (const subscription of subs) {
@@ -378,7 +381,7 @@ export async function subscribeToBox(
   const plan = await getPlanById(planId);
   if (!plan || plan.kind !== "BOX") throw new SubscriptionError("invalid-plan");
   const store = getBillingStore();
-  const existing = await store.getActiveSubscription(userId, "BOX");
+  const existing = await resolveActiveSubscription(userId, "BOX");
   if (existing) throw new SubscriptionError("already-subscribed");
   if (payWith === "wallet") {
     const balance = await getDataStore().getWalletBalance(userId);
@@ -483,7 +486,7 @@ export async function subscribeToVendorPlan(
   const user = await getUserStore().findById(userId);
   if (!user || user.role !== "VENDOR") throw new SubscriptionError("forbidden");
   const store = getBillingStore();
-  const existing = await store.getActiveSubscription(userId, "VENDOR");
+  const existing = await resolveActiveSubscription(userId, "VENDOR");
   if (existing) throw new SubscriptionError("already-subscribed");
 
   if (payWith === "wallet") {
@@ -554,6 +557,128 @@ const TRANSITIONS: Record<string, string[]> = {
   CANCELLED: [],
   EXPIRED: [],
 };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Phase 6 — auto-renewal, resolved lazily on read like the Phase 2
+ * expiry: an ACTIVE subscription past its period end is renewed from
+ * the wallet when autoRenew is on and the balance covers the plan
+ * price (period extends from the later of the old end and now, so a
+ * late check never eats paid days). Without autoRenew — or without
+ * the money — it expires, exactly as Phase 2 made it.
+ */
+export async function resolveActiveSubscription(
+  userId: string,
+  kind: "BOX" | "VENDOR",
+): Promise<SubscriptionRecord | null> {
+  const store = getBillingStore();
+  const mine = await store.listSubscriptionsByUser(userId);
+  let candidate: SubscriptionRecord | null = null;
+  for (const sub of mine) {
+    if (sub.status !== "ACTIVE") continue;
+    const plan = await getPlanById(sub.planId);
+    if (!plan || plan.kind !== kind) continue;
+    if (!candidate || sub.createdAt.getTime() > candidate.createdAt.getTime()) candidate = sub;
+  }
+  if (!candidate) return store.getActiveSubscription(userId, kind);
+  if (candidate.currentPeriodEnd.getTime() > Date.now()) return candidate;
+
+  // Past due.
+  if (!candidate.autoRenew) {
+    await store.updateSubscription(candidate.id, { status: "EXPIRED" });
+    return null;
+  }
+  const plan = await getPlanById(candidate.planId);
+  if (!plan) {
+    await store.updateSubscription(candidate.id, { status: "EXPIRED" });
+    return null;
+  }
+  const newEnd = new Date(
+    Math.max(candidate.currentPeriodEnd.getTime(), Date.now()) + plan.periodDays * DAY_MS,
+  );
+  try {
+    await getDataStore().applyWalletTransaction(
+      userId,
+      -plan.price,
+      "subscription-renewal",
+      `${candidate.id}:${newEnd.toISOString()}`,
+    );
+  } catch {
+    await store.updateSubscription(candidate.id, { status: "EXPIRED" });
+    return null;
+  }
+  const renewed = await store.updateSubscription(candidate.id, { currentPeriodEnd: newEnd });
+  await notifyUser(userId, "subscription-renewed", {
+    subscriptionId: candidate.id,
+    planId: plan.id,
+    amount: plan.price,
+  });
+  return renewed;
+}
+
+/** Pure proration for a plan change: value of the remaining days under each plan. */
+export function planChangeNet(oldPlan: PlanSummary, newPlan: PlanSummary, remainingMs: number): number {
+  const remainingDays = Math.max(0, remainingMs / DAY_MS);
+  const credit = Math.floor((oldPlan.price * remainingDays) / oldPlan.periodDays);
+  const charge = Math.floor((newPlan.price * remainingDays) / newPlan.periodDays);
+  return charge - credit;
+}
+
+/**
+ * Phase 6 — change plan mid-period: the switch is immediate, the
+ * wallet settles the pro-rated difference for the days left in the
+ * current period (debit when upgrading, credit when downgrading),
+ * the period end does not move, and the next renewal charges the
+ * new plan's full price.
+ */
+export async function changeSubscriptionPlan(
+  userId: string,
+  subscriptionId: string,
+  newPlanId: string,
+): Promise<SubscriptionRecord> {
+  const store = getBillingStore();
+  const subscription = await store.getSubscriptionById(subscriptionId);
+  if (!subscription || subscription.userId !== userId) throw new SubscriptionError("not-found");
+  if (subscription.status !== "ACTIVE") throw new SubscriptionError("invalid-transition");
+  const [oldPlan, newPlan] = await Promise.all([
+    getPlanById(subscription.planId),
+    getPlanById(newPlanId),
+  ]);
+  if (!oldPlan || !newPlan || newPlan.kind !== oldPlan.kind || newPlan.id === oldPlan.id) {
+    throw new SubscriptionError("invalid-plan");
+  }
+  const net = planChangeNet(oldPlan, newPlan, subscription.currentPeriodEnd.getTime() - Date.now());
+  if (net !== 0) {
+    try {
+      await getDataStore().applyWalletTransaction(
+        userId,
+        -net,
+        "subscription-plan-change",
+        `${subscription.id}:${newPlan.id}`,
+      );
+    } catch {
+      throw new SubscriptionError("insufficient-wallet");
+    }
+  }
+  const updated = await store.updateSubscription(subscription.id, { planId: newPlan.id });
+  if (!updated) throw new SubscriptionError("not-found");
+  return updated;
+}
+
+/** Phase 6 — toggle auto-renewal on an owned subscription. */
+export async function setSubscriptionAutoRenew(
+  userId: string,
+  subscriptionId: string,
+  autoRenew: boolean,
+): Promise<SubscriptionRecord> {
+  const store = getBillingStore();
+  const subscription = await store.getSubscriptionById(subscriptionId);
+  if (!subscription || subscription.userId !== userId) throw new SubscriptionError("not-found");
+  const updated = await store.updateSubscription(subscription.id, { autoRenew });
+  if (!updated) throw new SubscriptionError("not-found");
+  return updated;
+}
 
 function assertTransition(subscription: SubscriptionRecord, to: "PAUSED" | "ACTIVE" | "CANCELLED"): void {
   const allowed = TRANSITIONS[subscription.status] ?? [];
@@ -660,7 +785,7 @@ export async function settleOrderPaymentSideEffects(order: OrderRecord): Promise
       if (!userId || !planId) return;
       const plan = await getPlanById(planId);
       if (!plan || plan.kind !== "VENDOR") return;
-      const existing = await store.getActiveSubscription(userId, "VENDOR");
+      const existing = await resolveActiveSubscription(userId, "VENDOR");
       if (existing) return;
       await store.createSubscription({
         userId,
