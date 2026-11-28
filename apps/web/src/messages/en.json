@@ -22,7 +22,13 @@
     "freeDeliveryNote": "Fresh delivery in hygienic packaging",
     "recommendedForYou": "Recommended for you",
     "recommendedHint": "Based on your orders and cart",
-    "campaignCode": "Discount code"
+    "campaignCode": "Discount code",
+    "heroBadge": "Straight from farms & gardens",
+    "statProducts": "fresh products",
+    "statVendors": "vendors & producers",
+    "statCategories": "categories",
+    "heroCardTitle": "Today's harvest",
+    "heroCardText": "From the gardens of Karaj and northern farms"
   },
   "category": {
     "products": "products",
@@ -80,7 +86,8 @@
     "noReviews": "No reviews yet.",
     "description": "Description",
     "inStock": "In stock",
-    "gallery": "Product images"
+    "gallery": "Product images",
+    "local": "Local"
   },
   "cart": {
     "empty": "Your cart is empty.",
@@ -566,5 +573,10 @@
     "markInProgress": "In progress",
     "error": "Error",
     "created": "Your ticket was created."
+  },
+  "card": {
+    "organic": "Organic",
+    "local": "Local",
+    "off": "off"
   }
 }
