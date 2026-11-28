@@ -7,6 +7,7 @@ import { getVendorPlanInfo } from "@/server/billing/subscriptions";
 import { listPayoutsForVendor, computePayout } from "@/server/billing/payouts";
 import { getVendorDashboard } from "@/features/vendor/service";
 import { SubscribeVendorPlanForm } from "@/components/SubscribeVendorPlanForm";
+import { SubscriptionPlanControls } from "@/components/SubscriptionPlanControls";
 import { requestPayoutAction } from "@/server/billing/actions";
 import { VendorNav } from "@/components/VendorNav";
 import { VendorForbidden } from "@/components/VendorForbidden";
@@ -78,6 +79,11 @@ export default async function VendorSubscriptionPage({
             <p className="text-neutral-600">
               {t("currentPeriodEnd")}: {formatJalali(planInfo.subscription.currentPeriodEnd, locale)}
             </p>
+            <SubscriptionPlanControls
+              subscription={planInfo.subscription}
+              plans={plans}
+              locale={locale}
+            />
           </div>
         ) : (
           <p className="text-sm text-neutral-600" data-testid="current-vendor-plan">
