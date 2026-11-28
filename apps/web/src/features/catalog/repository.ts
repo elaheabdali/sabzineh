@@ -429,12 +429,17 @@ export class PrismaCatalogRepository implements CatalogRepository {
     if (!query) return null;
     try {
       const pattern = `%${query}%`;
+      // word_similarity, not similarity: product titles are long
+      // ("عسل آویشن — باغ مرکبات شمال"), so whole-string similarity
+      // dilutes a short query below the match threshold, while
+      // word_similarity compares the query with the best-matching
+      // extent of the text — measured 0.44 vs 0.13 on the seed data.
       const rows = await this.prisma.$queryRaw<Array<{ id: string; rank: number }>>(Prisma.sql`
         SELECT p."id" AS id,
           GREATEST(
-            similarity(p."title", ${query}),
-            similarity(p."title" || ' ' || p."description", ${query}) * 0.85,
-            similarity(v."shopName", ${query}) * 0.9
+            word_similarity(${query}, p."title"),
+            word_similarity(${query}, p."title" || ' ' || p."description") * 0.85,
+            word_similarity(${query}, v."shopName") * 0.9
           ) AS rank
         FROM "Product" p
         JOIN "VendorProfile" v ON v."id" = p."vendorId"
@@ -443,9 +448,9 @@ export class PrismaCatalogRepository implements CatalogRepository {
             p."title" ILIKE ${pattern}
             OR p."description" ILIKE ${pattern}
             OR v."shopName" ILIKE ${pattern}
-            OR p."title" % ${query}
-            OR p."description" % ${query}
-            OR v."shopName" % ${query}
+            OR word_similarity(${query}, p."title") > 0.3
+            OR word_similarity(${query}, p."description") > 0.3
+            OR word_similarity(${query}, v."shopName") > 0.3
           )
         ORDER BY rank DESC
         LIMIT 500
