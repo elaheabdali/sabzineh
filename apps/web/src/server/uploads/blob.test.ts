@@ -60,6 +60,25 @@ describe("uploadToBlob", () => {
     }
   });
 
+  it("accepts the OIDC token from the request header (production path)", async () => {
+    delete process.env.BLOB_READ_WRITE_TOKEN;
+    delete process.env.VERCEL_OIDC_TOKEN;
+    process.env.BLOB_STORE_ID = "store_XyZ789";
+    try {
+      const fetchFn = vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ url: "https://store.public.blob.vercel-storage.com/uploads/x-abc.png" }),
+      })) as unknown as typeof fetch;
+
+      await uploadToBlob("uploads/u1/pic.png", new Uint8Array([1]), "image/png", fetchFn, "header-oidc-token");
+      const [, init] = (fetchFn as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+      expect(init.headers.authorization).toBe("Bearer header-oidc-token");
+      expect(init.headers["x-vercel-blob-store-id"]).toBe("XyZ789");
+    } finally {
+      delete process.env.BLOB_STORE_ID;
+    }
+  });
+
   it("maps upstream failures to an UploadError", async () => {
     process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_test_secret";
     const fetchFn = vi.fn(async () => ({ ok: false, json: async () => ({}) })) as unknown as typeof fetch;

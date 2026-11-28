@@ -35,7 +35,9 @@ export async function POST(request: Request) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const pathname = `uploads/${session.id}/${crypto.randomUUID()}.${ext}`;
   try {
-    const url = await uploadToBlob(pathname, bytes, file.type);
+    // Vercel OIDC: the token rides on this request's context header.
+    const oidcToken = request.headers.get("x-vercel-oidc-token") ?? undefined;
+    const url = await uploadToBlob(pathname, bytes, file.type, fetch, oidcToken);
     return NextResponse.json({ url });
   } catch (error) {
     if (error instanceof UploadError && error.code === "not-configured") {
