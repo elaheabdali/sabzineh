@@ -16,6 +16,7 @@ import {
 } from "./service";
 import { approvePayout, markPayoutPaid, PayoutError } from "@/server/billing/payouts";
 import { OrderError, refundOrder } from "@/server/orders/service";
+import { replyAsAdmin, setTicketStatusAsAdmin, SupportError } from "@/server/support/service";
 import { getBillingStore } from "@/server/billing/store";
 import {
   createBannerAsAdmin,
@@ -63,6 +64,7 @@ function revalidateAdmin(): void {
     revalidatePath(`/${locale}/admin/banners`);
     revalidatePath(`/${locale}/admin/reports`);
     revalidatePath(`/${locale}/admin/plans`);
+    revalidatePath(`/${locale}/admin/tickets`);
     revalidatePath(`/${locale}`);
   }
 }
@@ -432,4 +434,36 @@ export async function moveCategoryAction(
   }
   revalidateAdmin();
   return { ok: true };
+}
+
+/** Phase 5: admin replies to a support ticket (state-returning for the reply form). */
+export async function adminReplyTicketAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const session = await requireRole(["ADMIN"]);
+  const ticketId = String(formData.get("ticketId") ?? "");
+  try {
+    await replyAsAdmin(session.id, ticketId, String(formData.get("text") ?? ""));
+  } catch (error) {
+    if (error instanceof SupportError) return { error: error.code };
+    console.error("adminReplyTicketAction failed", error);
+    return { error: "unknown" };
+  }
+  revalidateAdmin();
+  return { saved: true };
+}
+
+/** Phase 5: admin sets a ticket's status (open / in-progress / closed). */
+export async function setTicketStatusAction(formData: FormData): Promise<void> {
+  const session = await requireRole(["ADMIN"]);
+  const ticketId = String(formData.get("ticketId") ?? "");
+  const status = String(formData.get("status") ?? "");
+  try {
+    await setTicketStatusAsAdmin(session.id, ticketId, status);
+  } catch (error) {
+    console.error("setTicketStatusAction failed", error);
+    return;
+  }
+  revalidateAdmin();
 }
