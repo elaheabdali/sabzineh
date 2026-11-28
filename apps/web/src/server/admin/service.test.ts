@@ -10,23 +10,29 @@ import {
   buildOrdersCsv,
   buildPayoutsCsv,
   createBannerAsAdmin,
+  createCampaignAsAdmin,
   createPlanAsAdmin,
   createCategoryAsAdmin,
   createDiscountAsAdmin,
   deleteBannerAsAdmin,
+  deleteCampaignAsAdmin,
   deletePlanAsAdmin,
   deleteCategoryAsAdmin,
   deleteDiscountAsAdmin,
   getAdminReports,
   getAdminUserDetail,
   listAdminBanners,
+  listAdminCampaigns,
   listAdminPlans,
+  listLiveCampaigns,
   listAdminProducts,
   listAdminUsers,
   rejectVendorAsAdmin,
   setProductStatusAsAdmin,
+  setProductsStatusAsAdmin,
   setUserStatusAsAdmin,
   updateBannerAsAdmin,
+  updateCampaignAsAdmin,
   updatePlanAsAdmin,
   updateCategoryAsAdmin,
   updateDiscountAsAdmin,
@@ -379,5 +385,69 @@ describe("Phase 4 — admin plan management", () => {
     expect((await listAdminPlans()).some((p) => p.id === created!.id)).toBe(false);
     // A seeded plan with subscriptions cannot be deleted.
     await expect(deletePlanAsAdmin(ADMIN, "plan-box-weekly")).rejects.toBeInstanceOf(AdminError);
+  });
+});
+
+describe("Phase 6 — campaigns", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it("creates, lists live only inside the window, updates and deletes", async () => {
+    const now = Date.now();
+    await createCampaignAsAdmin(ADMIN, {
+      title: "جشنواره پاییزه",
+      description: "تخفیف روی عسل‌ها",
+      discountCode: "FALL10",
+      startsAt: new Date(now - DAY),
+      endsAt: new Date(now + 7 * DAY),
+      active: true,
+    });
+    await createCampaignAsAdmin(ADMIN, {
+      title: "کمپین آینده",
+      description: "هنوز شروع نشده",
+      startsAt: new Date(now + 7 * DAY),
+      endsAt: new Date(now + 14 * DAY),
+      active: true,
+    });
+    const all = await listAdminCampaigns();
+    const live = await listLiveCampaigns(new Date(now));
+    expect(all.length).toBeGreaterThanOrEqual(2);
+    expect(live.some((c) => c.title === "جشنواره پاییزه")).toBe(true);
+    expect(live.some((c) => c.title === "کمپین آینده")).toBe(false);
+
+    const created = all.find((c) => c.title === "جشنواره پاییزه")!;
+    await updateCampaignAsAdmin(ADMIN, created.id, { active: false });
+    expect((await listLiveCampaigns(new Date(now))).some((c) => c.id === created.id)).toBe(false);
+    await deleteCampaignAsAdmin(ADMIN, created.id);
+    expect((await listAdminCampaigns()).some((c) => c.id === created.id)).toBe(false);
+  });
+
+  it("rejects an inverted window and blank titles", async () => {
+    const now = Date.now();
+    await expect(
+      createCampaignAsAdmin(ADMIN, {
+        title: "بد",
+        description: "بازه برعکس",
+        startsAt: new Date(now + DAY),
+        endsAt: new Date(now),
+      }),
+    ).rejects.toBeInstanceOf(AdminError);
+    await expect(
+      createCampaignAsAdmin(ADMIN, {
+        title: "  ",
+        description: "بدون عنوان",
+        startsAt: new Date(now),
+        endsAt: new Date(now + DAY),
+      }),
+    ).rejects.toBeInstanceOf(AdminError);
+  });
+});
+
+describe("Phase 6 — bulk product status", () => {
+  it("updates every existing product and counts missing ids as skipped", async () => {
+    const result = await setProductsStatusAsAdmin(ADMIN, [P001, "p-missing"], "ARCHIVED");
+    expect(result).toEqual({ updated: 1, skipped: 1 });
+    const rows = await listAdminProducts({ status: "ARCHIVED" });
+    expect(rows.rows.some((r) => r.id === P001)).toBe(true);
+    await setProductsStatusAsAdmin(ADMIN, [P001], "PUBLISHED");
   });
 });
