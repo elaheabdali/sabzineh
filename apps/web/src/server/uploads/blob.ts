@@ -25,8 +25,11 @@
 export type UploadErrorCode = "not-configured" | "upstream" | "invalid-response";
 
 export class UploadError extends Error {
-  constructor(public readonly code: UploadErrorCode) {
-    super(code);
+  constructor(
+    public readonly code: UploadErrorCode,
+    public readonly detail?: string,
+  ) {
+    super(detail ? `${code}: ${detail}` : code);
     this.name = "UploadError";
   }
 }
@@ -74,12 +77,27 @@ export async function uploadToBlob(
     headers: {
       authorization: `Bearer ${auth.bearer}`,
       ...(auth.storeIdHeader ? { "x-vercel-blob-store-id": auth.storeIdHeader } : {}),
+      // The current Blob API expects the SDK's protocol version and
+      // an explicit access level; without them OIDC-mode PUTs fail.
+      "x-api-version": "13",
+      "x-vercel-blob-access": "public",
       "x-content-type": contentType,
       "x-add-random-suffix": "1",
     },
     body: body as BodyInit,
   }).catch(() => null);
-  if (!response || !response.ok) throw new UploadError("upstream");
+  if (!response) throw new UploadError("upstream", "network-error");
+  if (!response.ok) {
+    // Surface the Blob API's own error code — without it a failed
+    // upload is undebuggable from the client side.
+    const detail = await response
+      .json()
+      .then((d: { error?: { code?: unknown; message?: unknown } }) =>
+        [response.status, d?.error?.code, d?.error?.message].filter(Boolean).join(" "),
+      )
+      .catch(() => String(response.status));
+    throw new UploadError("upstream", detail);
+  }
 
   const data = (await response.json().catch(() => null)) as { url?: unknown } | null;
   if (!data || typeof data.url !== "string") throw new UploadError("invalid-response");
