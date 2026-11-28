@@ -1,18 +1,101 @@
 /*
  * Shared Tailwind v4 theme tokens for sabzineh.
- * Imported by apps/web/src/app/globals.css. Sabzineh is a fresh brand:
- * deep leaf green on warm cream — deliberately not the ela-coffee palette.
+ * Imported by apps/web/src/app/globals.css.
+ *
+ * Phase 7 — Direction A «باغ ایرانی» (Iranian Garden): deep leaf
+ * green on warm cream, with clay (سفالی) for actions and saffron
+ * (زعفرانی) reserved for highlights — prices, discounts, ratings.
+ * Existing token names keep working; the scale is filled in and
+ * shadow / motion tokens are added so the whole product shares
+ * one visual language.
  */
 @theme {
   --font-sans: "Vazirmatn Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Leaf — primary brand green */
   --color-leaf-50: #f2f7f0;
   --color-leaf-100: #dcead8;
   --color-leaf-200: #bcd6b4;
-  --color-leaf-600: #2f6b2a;
+  --color-leaf-300: #92bb8a;
+  --color-leaf-400: #639c5c;
+  --color-leaf-500: #478040;
+  --color-leaf-600: #2f5d33;
   --color-leaf-700: #265423;
+  --color-leaf-800: #1e4023;
   --color-leaf-900: #1c3d1a;
-  --color-cream-50: #faf7ef;
+  --color-leaf-950: #122914;
+
+  /* Cream — warm backgrounds */
+  --color-cream-50: #faf6ee;
   --color-cream-100: #f3eddc;
   --color-cream-200: #e7dcc0;
+  --color-cream-300: #d9c69c;
+
+  /* Clay — سفالی, warm action accent */
+  --color-clay-50: #fbf3ec;
+  --color-clay-100: #f6e3d3;
+  --color-clay-500: #c96f2e;
+  --color-clay-600: #b25a20;
+  --color-clay-700: #93491a;
+
+  /* Saffron — زعفرانی, highlights only */
+  --color-saffron-100: #fceecd;
+  --color-saffron-400: #f0b93e;
+  --color-saffron-500: #e8a020;
+  --color-saffron-600: #c98414;
+
+  /* Ink — text */
+  --color-ink-500: #6f6a5e;
+  --color-ink-600: #57534a;
+  --color-ink-700: #403c34;
   --color-ink-900: #211d15;
+
+  /* Layered soft shadows (Phase 7 depth system) */
+  --shadow-card: 0 1px 2px rgb(28 61 26 / 0.05), 0 8px 24px -12px rgb(28 61 26 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(28 61 26 / 0.06), 0 20px 44px -16px rgb(28 61 26 / 0.28);
+  --shadow-chip: 0 4px 14px -6px rgb(28 61 26 / 0.35);
+
+  /* Motion (Phase 7): entrance + ambient animation tokens */
+  --animate-fade-up: fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-marquee: marquee 36s linear infinite;
+  --animate-scale-in: scale-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-12px);
+    }
+  }
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(50%);
+    }
+  }
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
 }

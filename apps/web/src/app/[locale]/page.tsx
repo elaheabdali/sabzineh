@@ -4,6 +4,7 @@ import { buildCategoryTree, products, vendors } from "@/data/seed";
 import { getDataStore } from "@/server/store";
 import { listLiveCampaigns } from "@/server/admin/service";
 import { ProductCard } from "@/components/ProductCard";
+import { Reveal } from "@/components/Reveal";
 import { RecommendationsSection } from "@/components/RecommendationsSection";
 import { JsonLd } from "@/components/JsonLd";
 import { websiteJsonLd } from "@/lib/seo";
@@ -34,19 +35,80 @@ export default async function HomePage({ params }: HomePageProps) {
   // Phase 6: live campaigns (active + inside their window).
   const campaigns = await listLiveCampaigns(now);
 
+  const num = (n: number) => n.toLocaleString(loc === "fa" ? "fa-IR" : "en-US");
+  const categoryImages: Record<string, string> = {
+    "fruits-vegetables":
+      "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=80",
+    dairy: "https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=900&q=80",
+    "bread-grains":
+      "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80",
+    "honey-jam":
+      "https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=900&q=80",
+    "oils-spices":
+      "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=900&q=80",
+    drinks:
+      "https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=900&q=80",
+  };
+
   return (
-    <div className="flex flex-col gap-12 pt-8">
+    <div className="flex flex-col gap-14 pt-8">
       <JsonLd data={websiteJsonLd(loc)} />
-      <section className="rounded-3xl bg-leaf-700 px-6 py-12 text-white sm:px-12">
-        <h1 className="max-w-2xl text-3xl font-black leading-snug sm:text-4xl">{t("heroTitle")}</h1>
-        <p className="mt-3 max-w-xl text-base leading-7 text-leaf-100">{t("heroSubtitle")}</p>
-        <p className="mt-2 text-sm text-leaf-200">{hero?.title}</p>
-        <Link
-          href="/category/fruits-vegetables"
-          className="mt-6 inline-block rounded-lg bg-white px-5 py-3 text-sm font-bold text-leaf-700 hover:bg-cream-100"
-        >
-          {t("heroCta")}
-        </Link>
+      {/* Phase 7 hero (Direction A): deep-leaf panel, real harvest
+          photography, floating harvest card, animated stats. */}
+      <section className="relative overflow-hidden rounded-[2.5rem] bg-leaf-800 text-white shadow-lift">
+        <div className="grid items-center gap-8 px-6 py-10 sm:px-12 lg:grid-cols-2 lg:py-14">
+          <div className="animate-fade-up">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-leaf-100 ring-1 ring-white/20">
+              <span className="h-2 w-2 rounded-full bg-saffron-400" />
+              {t("heroBadge")}
+            </span>
+            <h1 className="mt-4 max-w-xl text-3xl font-black leading-snug sm:text-[2.6rem] sm:leading-[1.25]">
+              {t("heroTitle")}
+            </h1>
+            <p className="mt-3 max-w-lg text-base leading-8 text-leaf-100">{t("heroSubtitle")}</p>
+            {hero ? <p className="mt-2 text-sm font-bold text-saffron-400">{hero.title}</p> : null}
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link
+                href="/category/fruits-vegetables"
+                className="rounded-full bg-clay-500 px-6 py-3 text-sm font-black text-white shadow-chip transition hover:bg-clay-600"
+              >
+                {t("heroCta")}
+              </Link>
+              <span className="text-xs text-leaf-200">{t("freeDeliveryNote")}</span>
+            </div>
+            <dl className="mt-9 flex gap-8 text-sm">
+              <div>
+                <dt className="sr-only">{t("statProducts")}</dt>
+                <dd className="text-2xl font-black text-white">{num(120)}</dd>
+                <dd className="mt-0.5 text-xs text-leaf-200">{t("statProducts")}</dd>
+              </div>
+              <div>
+                <dt className="sr-only">{t("statVendors")}</dt>
+                <dd className="text-2xl font-black text-white">{num(12)}</dd>
+                <dd className="mt-0.5 text-xs text-leaf-200">{t("statVendors")}</dd>
+              </div>
+              <div>
+                <dt className="sr-only">{t("statCategories")}</dt>
+                <dd className="text-2xl font-black text-white">{num(50)}</dd>
+                <dd className="mt-0.5 text-xs text-leaf-200">{t("statCategories")}</dd>
+              </div>
+            </dl>
+          </div>
+          <div className="relative mx-auto w-full max-w-lg">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80"
+              alt={t("heroTitle")}
+              width={1200}
+              height={900}
+              className="aspect-[4/3] w-full rounded-[2rem] object-cover shadow-lift"
+            />
+            <div className="absolute -bottom-5 start-5 animate-float rounded-2xl bg-white/95 px-4 py-3 text-ink-900 shadow-lift backdrop-blur">
+              <p className="text-sm font-black text-leaf-800">{t("heroCardTitle")}</p>
+              <p className="mt-0.5 text-xs text-ink-500">{t("heroCardText")}</p>
+            </div>
+          </div>
+        </div>
       </section>
 
       {strip ? (
@@ -68,13 +130,13 @@ export default async function HomePage({ params }: HomePageProps) {
           key={campaign.id}
           aria-label={campaign.title}
           data-testid="home-campaign"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-saffron-400/50 bg-saffron-100 px-5 py-4 shadow-card"
         >
           <div className="flex flex-col gap-1">
-            <p className="text-sm font-black text-amber-900">{campaign.title}</p>
-            <p className="text-sm text-amber-800">{campaign.description}</p>
+            <p className="text-sm font-black text-ink-900">{campaign.title}</p>
+            <p className="text-sm text-ink-700">{campaign.description}</p>
             {campaign.discountCode ? (
-              <p className="text-xs font-bold text-amber-900">
+              <p className="text-xs font-bold text-clay-700">
                 {t("campaignCode")}: <span dir="ltr">{campaign.discountCode}</span>
               </p>
             ) : null}
@@ -82,7 +144,7 @@ export default async function HomePage({ params }: HomePageProps) {
           {campaign.linkUrl ? (
             <Link
               href={campaign.linkUrl.replace(/^\/(fa|en)/, "")}
-              className="text-sm font-bold text-amber-800 hover:underline"
+              className="rounded-full bg-clay-500 px-4 py-2 text-sm font-bold text-white transition hover:bg-clay-600"
             >
               {t("heroCta")}
             </Link>
@@ -90,62 +152,93 @@ export default async function HomePage({ params }: HomePageProps) {
         </section>
       ))}
 
-      <section aria-labelledby="home-categories">
-        <h2 id="home-categories" className="text-xl font-black text-ink-900">
-          {t("categories")}
-        </h2>
-        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {tree.map((node) => (
-            <li key={node.id}>
-              <Link
-                href={`/category/${node.slug}`}
-                className="block rounded-2xl border border-cream-200 bg-white p-4 hover:border-leaf-600"
-              >
-                <span className="block text-sm font-bold text-ink-900">
-                  {loc === "fa" ? node.nameFa : node.nameEn}
-                </span>
-                <span className="mt-1 block text-xs text-neutral-600">
-                  {node.productCount.toLocaleString(loc === "fa" ? "fa-IR" : "en-US")} {t("allProducts")}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="home-featured">
-        <div className="flex items-baseline justify-between">
-          <h2 id="home-featured" className="text-xl font-black text-ink-900">
-            {t("featured")}
+      <Reveal>
+        <section aria-labelledby="home-categories">
+          <h2 id="home-categories" className="flex items-center gap-3 text-2xl font-black text-ink-900">
+            {t("categories")}
+            <span className="h-1.5 w-10 rounded-full bg-saffron-500" aria-hidden="true" />
           </h2>
-          <Link href="/category/fruits-vegetables" className="text-sm font-medium text-leaf-700 hover:underline">
-            {t("allProducts")}
-          </Link>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {featured.map((product) => (
-            <ProductCard key={product.id} product={product} locale={loc} />
-          ))}
-        </div>
-      </section>
+          <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            {tree.map((node) => (
+              <li key={node.id}>
+                <Link
+                  href={`/category/${node.slug}`}
+                  className="group block overflow-hidden rounded-3xl bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={categoryImages[node.slug] ?? categoryImages["fruits-vegetables"]}
+                    alt={loc === "fa" ? node.nameFa : node.nameEn}
+                    width={600}
+                    height={450}
+                    loading="lazy"
+                    className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                  <span className="block p-3.5">
+                    <span className="block text-sm font-bold text-ink-900">
+                      {loc === "fa" ? node.nameFa : node.nameEn}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-ink-500">
+                      {num(node.productCount)} {t("allProducts")}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </Reveal>
+
+      <Reveal>
+        <section aria-labelledby="home-featured">
+          <div className="flex items-baseline justify-between">
+            <h2 id="home-featured" className="flex items-center gap-3 text-2xl font-black text-ink-900">
+              {t("featured")}
+              <span className="h-1.5 w-10 rounded-full bg-saffron-500" aria-hidden="true" />
+            </h2>
+            <Link href="/category/fruits-vegetables" className="text-sm font-bold text-leaf-700 hover:underline">
+              {t("allProducts")}
+            </Link>
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {featured.map((product) => (
+              <ProductCard key={product.id} product={product} locale={loc} />
+            ))}
+          </div>
+        </section>
+      </Reveal>
 
       <RecommendationsSection locale={loc} />
 
-      <section aria-labelledby="home-vendors">
-        <h2 id="home-vendors" className="text-xl font-black text-ink-900">
-          {t("vendors")}
-        </h2>
-        <ul className="mt-4 flex flex-wrap gap-2">
-          {vendors.map((vendor) => (
-            <li
-              key={vendor.id}
-              className="rounded-full border border-cream-200 bg-white px-4 py-2 text-sm text-ink-900"
-            >
-              {vendor.shopName} — {vendor.city}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Reveal>
+        <section aria-labelledby="home-vendors">
+          <h2 id="home-vendors" className="flex items-center gap-3 text-2xl font-black text-ink-900">
+            {t("vendors")}
+            <span className="h-1.5 w-10 rounded-full bg-saffron-500" aria-hidden="true" />
+          </h2>
+          <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {vendors.slice(0, 8).map((vendor) => (
+              <li
+                key={vendor.id}
+                className="flex items-center gap-3 rounded-3xl bg-white p-4 shadow-card transition duration-300 hover:-translate-y-0.5 hover:shadow-lift"
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-leaf-100 text-lg font-black text-leaf-800"
+                >
+                  {vendor.shopName.trim().charAt(0)}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold text-ink-900">{vendor.shopName}</span>
+                  <span className="mt-0.5 block text-xs text-ink-500">
+                    {vendor.city} · ★ {vendor.rating.toLocaleString(loc === "fa" ? "fa-IR" : "en-US")}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </Reveal>
     </div>
   );
 }

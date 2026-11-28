@@ -22,7 +22,13 @@
     "freeDeliveryNote": "ارسال تازه با بسته‌بندی بهداشتی",
     "recommendedForYou": "پیشنهاد برای شما",
     "recommendedHint": "بر اساس خریدها و سبد شما",
-    "campaignCode": "کد تخفیف"
+    "campaignCode": "کد تخفیف",
+    "heroBadge": "مستقیم از باغ و مزرعه",
+    "statProducts": "محصول تازه",
+    "statVendors": "فروشنده و تولیدکننده",
+    "statCategories": "دسته‌بندی",
+    "heroCardTitle": "برداشت امروز",
+    "heroCardText": "از باغ‌های کرج و مزارع شمال"
   },
   "category": {
     "products": "محصول",
@@ -80,7 +86,8 @@
     "noReviews": "هنوز دیدگاهی ثبت نشده است.",
     "description": "توضیحات",
     "inStock": "موجود",
-    "gallery": "تصاویر محصول"
+    "gallery": "تصاویر محصول",
+    "local": "محلی"
   },
   "cart": {
     "empty": "سبد خرید شما خالی است.",
@@ -566,5 +573,10 @@
     "markInProgress": "در حال بررسی",
     "error": "خطا",
     "created": "تیکت شما ثبت شد."
+  },
+  "card": {
+    "organic": "ارگانیک",
+    "local": "محلی",
+    "off": "تخفیف"
   }
 }

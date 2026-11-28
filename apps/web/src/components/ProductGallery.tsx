@@ -25,7 +25,7 @@ export function ProductGallery({ title, images }: { title: string; images?: stri
         width={800}
         height={800}
         data-testid="gallery-main"
-        className="aspect-square w-full rounded-3xl border border-cream-200 object-cover"
+        className="aspect-square w-full rounded-[2rem] object-cover shadow-card"
       />
       <div className="flex gap-2" role="tablist" aria-label={t("gallery")}>
         {galleryImages.map((src, index) => (
@@ -39,8 +39,8 @@ export function ProductGallery({ title, images }: { title: string; images?: stri
             onClick={() => setSelected(index)}
             className={
               selected === index
-                ? "cursor-pointer overflow-hidden rounded-xl border-2 border-leaf-700"
-                : "cursor-pointer overflow-hidden rounded-xl border-2 border-transparent hover:border-cream-200"
+                ? "cursor-pointer overflow-hidden rounded-2xl shadow-chip ring-2 ring-saffron-500 ring-offset-2 ring-offset-cream-50"
+                : "cursor-pointer overflow-hidden rounded-2xl opacity-75 transition hover:opacity-100"
             }
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

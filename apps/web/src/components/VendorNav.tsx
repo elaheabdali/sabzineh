@@ -17,7 +17,7 @@ export async function VendorNav() {
         <Link
           key={item.href}
           href={item.href}
-          className="rounded-full bg-cream-100 px-4 py-2 text-sm font-bold text-ink-900 hover:bg-leaf-100 hover:text-leaf-700"
+          className="rounded-full bg-white px-4 py-2 text-sm font-bold text-ink-900 shadow-card transition hover:bg-leaf-100 hover:text-leaf-700"
         >
           {item.label}
         </Link>

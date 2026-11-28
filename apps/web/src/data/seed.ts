@@ -55,6 +55,8 @@ function buildSeedData() {
       glutenFree: p.glutenFree,
       local: p.local,
       rating: p.rating,
+      // Phase 7: curated photography per product (seed.json).
+      images: (p as { images?: string[] }).images,
     })),
   };
 }
