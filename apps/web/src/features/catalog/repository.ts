@@ -1,4 +1,4 @@
-import type { PrismaClient, Product as PrismaProduct } from "@prisma/client";
+import { Prisma, type PrismaClient, type Product as PrismaProduct } from "@prisma/client";
 import type {
   CatalogListResult,
   CategoryDTO,
@@ -20,6 +20,7 @@ import {
   type CategoryNode,
 } from "@/data/seed";
 import { applyFilter, PAGE_SIZE, paginate } from "./filter";
+import { scoreSearchMatch } from "./search-rank";
 import { buildFacetWhere, buildProductOrderBy, buildProductWhere } from "./prisma";
 import { getSeedReviews } from "./reviews";
 import { getProductImages } from "@/data/product-images";
@@ -133,13 +134,26 @@ export function ancestorChain(tree: CategoryNode[], slug: string): CategoryDTO[]
 // Seed adapter (no database)
 // ---------------------------------------------------------------------------
 
-function seedSearch(items: ProductDTO[], q: string): ProductDTO[] {
-  const query = q.toLowerCase();
-  return items.filter((item) => {
-    if (item.title.toLowerCase().includes(query)) return true;
-    const vendor = seedVendors.find((v) => v.id === item.vendorId);
-    return vendor?.shopName.toLowerCase().includes(query) ?? false;
-  });
+/**
+ * Ranked text search over title + description + vendor shop name.
+ * With `rank: true` (the default sort) matches come back best-first;
+ * an explicit user sort keeps its own order and the score is only a
+ * filter. Mirrors the Prisma adapter's pg_trgm ranking (search-rank.ts).
+ */
+function seedSearch(items: ProductDTO[], q: string, rank: boolean): ProductDTO[] {
+  const scored = items
+    .map((item) => {
+      const vendor = seedVendors.find((v) => v.id === item.vendorId);
+      const score = scoreSearchMatch(q, {
+        title: item.title,
+        description: item.description,
+        shopName: vendor?.shopName ?? "",
+      });
+      return { item, score };
+    })
+    .filter((entry) => entry.score > 0);
+  if (rank) scored.sort((a, b) => b.score - a.score);
+  return scored.map((entry) => entry.item);
 }
 
 export class SeedCatalogRepository implements CatalogRepository {
@@ -171,7 +185,10 @@ export class SeedCatalogRepository implements CatalogRepository {
     delete rest.q;
     delete rest.category;
     let result = applyFilter(items, rest);
-    if (params.q) result = seedSearch(result, params.q);
+    if (params.q) {
+      const rank = !params.sort || params.sort === "newest";
+      result = seedSearch(result, params.q, rank);
+    }
     return result;
   }
 
@@ -399,8 +416,74 @@ export class PrismaCatalogRepository implements CatalogRepository {
     return descendantIds(tree, params.category);
   }
 
+  /**
+   * Phase 5 full-text search: pg_trgm similarity over title,
+   * description and vendor shop name (GIN indexes in migration
+   * 0006). Returns product id → relevance rank, best first, or null
+   * when the trigram path is unavailable (caller falls back to the
+   * contains-based where). Substring hits always match; the `%`
+   * operator adds typo-tolerant fuzzy hits.
+   */
+  private async searchRankedIds(q: string): Promise<Map<string, number> | null> {
+    const query = q.trim();
+    if (!query) return null;
+    try {
+      const pattern = `%${query}%`;
+      const rows = await this.prisma.$queryRaw<Array<{ id: string; rank: number }>>(Prisma.sql`
+        SELECT p."id" AS id,
+          GREATEST(
+            similarity(p."title", ${query}),
+            similarity(p."title" || ' ' || p."description", ${query}) * 0.85,
+            similarity(v."shopName", ${query}) * 0.9
+          ) AS rank
+        FROM "Product" p
+        JOIN "VendorProfile" v ON v."id" = p."vendorId"
+        WHERE p."status" = 'PUBLISHED'
+          AND (
+            p."title" ILIKE ${pattern}
+            OR p."description" ILIKE ${pattern}
+            OR v."shopName" ILIKE ${pattern}
+            OR p."title" % ${query}
+            OR p."description" % ${query}
+            OR v."shopName" % ${query}
+          )
+        ORDER BY rank DESC
+        LIMIT 500
+      `);
+      return new Map(rows.map((r) => [r.id, Number(r.rank)]));
+    } catch {
+      return null;
+    }
+  }
+
   async listProducts(params: FilterParams, scope?: { categoryIds?: string[] }): Promise<CatalogListResult> {
     const categoryIds = await this.resolveCategoryIds(params, scope);
+    const ranked = params.q ? await this.searchRankedIds(params.q) : null;
+    if (params.q && ranked) {
+      // Trigram path: q is resolved to a ranked id set; every other
+      // filter still goes through the shared where builder.
+      const ids = [...ranked.keys()];
+      const where: Prisma.ProductWhereInput = {
+        AND: [buildProductWhere({ ...params, q: undefined }, categoryIds), { id: { in: ids } }],
+      };
+      const total = await this.prisma.product.count({ where });
+      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      const safePage = Math.min(Math.max(params.page ?? 1, 1), totalPages);
+      if (params.sort && params.sort !== "newest") {
+        const items = await this.prisma.product.findMany({
+          where,
+          orderBy: buildProductOrderBy(params.sort),
+          skip: (safePage - 1) * PAGE_SIZE,
+          take: PAGE_SIZE,
+          include: productImagesInclude,
+        });
+        return { items: items.map(toProductDTOWithImages), total, page: safePage, pageSize: PAGE_SIZE, totalPages };
+      }
+      const all = await this.prisma.product.findMany({ where, include: productImagesInclude });
+      all.sort((a, b) => (ranked.get(b.id) ?? 0) - (ranked.get(a.id) ?? 0));
+      const pageItems = all.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+      return { items: pageItems.map(toProductDTOWithImages), total, page: safePage, pageSize: PAGE_SIZE, totalPages };
+    }
     const where = buildProductWhere(params, categoryIds);
     const page = Math.max(params.page ?? 1, 1);
     const [items, total] = await Promise.all([
@@ -430,23 +513,30 @@ export class PrismaCatalogRepository implements CatalogRepository {
 
   async getFacets(params: FilterParams, scope?: { categoryIds?: string[] }): Promise<FacetCounts> {
     const categoryIds = await this.resolveCategoryIds(params, scope);
+    // With a text query, facet counts must cover the same trigram
+    // result set as listProducts: strip q from the builders and pin
+    // every where to the ranked id set instead.
+    const ranked = params.q ? await this.searchRankedIds(params.q) : null;
+    const facetParams = ranked ? { ...params, q: undefined } : params;
+    const pin = (where: Prisma.ProductWhereInput): Prisma.ProductWhereInput =>
+      ranked ? { AND: [where, { id: { in: [...ranked.keys()] } }] } : where;
     const [categoryGroups, vendorGroups, organic, glutenFree, local, inStock, price] = await Promise.all([
       this.prisma.product.groupBy({
         by: ["categoryId"],
-        where: buildProductWhere(params, categoryIds),
+        where: pin(buildProductWhere(facetParams, categoryIds)),
         _count: { _all: true },
       }),
       this.prisma.product.groupBy({
         by: ["vendorId"],
-        where: buildFacetWhere(params, categoryIds, "vendor"),
+        where: pin(buildFacetWhere(facetParams, categoryIds, "vendor")),
         _count: { _all: true },
       }),
-      this.prisma.product.count({ where: { ...buildFacetWhere(params, categoryIds, "organic"), organic: true } }),
-      this.prisma.product.count({ where: { ...buildFacetWhere(params, categoryIds, "glutenFree"), glutenFree: true } }),
-      this.prisma.product.count({ where: { ...buildFacetWhere(params, categoryIds, "local"), local: true } }),
-      this.prisma.product.count({ where: { ...buildFacetWhere(params, categoryIds, "inStock"), stock: { gt: 0 } } }),
+      this.prisma.product.count({ where: { ...pin(buildFacetWhere(facetParams, categoryIds, "organic")), organic: true } }),
+      this.prisma.product.count({ where: { ...pin(buildFacetWhere(facetParams, categoryIds, "glutenFree")), glutenFree: true } }),
+      this.prisma.product.count({ where: { ...pin(buildFacetWhere(facetParams, categoryIds, "local")), local: true } }),
+      this.prisma.product.count({ where: { ...pin(buildFacetWhere(facetParams, categoryIds, "inStock")), stock: { gt: 0 } } }),
       this.prisma.product.aggregate({
-        where: buildFacetWhere(params, categoryIds, "price"),
+        where: pin(buildFacetWhere(facetParams, categoryIds, "price")),
         _min: { price: true },
         _max: { price: true },
       }),

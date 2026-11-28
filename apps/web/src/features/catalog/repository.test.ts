@@ -34,13 +34,23 @@ describe("SeedCatalogRepository.listProducts", () => {
   });
 
   it("searches titles and vendor names", async () => {
+    // Phase 5 ranked search: exact title hits rank first; description
+    // and fuzzy (typo-tolerant) hits may follow on the same page.
     const byTitle = await repo.listProducts({ q: "عسل" });
     expect(byTitle.total).toBeGreaterThan(0);
-    expect(byTitle.items.every((p) => p.title.includes("عسل"))).toBe(true);
+    expect(byTitle.items[0].title).toContain("عسل");
 
     const byVendor = await repo.listProducts({ q: "باغ سبز کرج" });
     expect(byVendor.total).toBeGreaterThan(0);
-    expect(byVendor.items.every((p) => p.vendorId === "v01")).toBe(true);
+    // Shop-name hits outrank every fuzzy hit, so the page leads with
+    // that vendor's own products.
+    expect(byVendor.items[0].vendorId).toBe("v01");
+  });
+
+  it("finds products despite a typo in the query", async () => {
+    const result = await repo.listProducts({ q: "عسل طبعی" });
+    expect(result.total).toBeGreaterThan(0);
+    expect(result.items[0].title).toContain("عسل");
   });
 
   it("returns an empty page for a query with no matches", async () => {
