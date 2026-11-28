@@ -61,6 +61,29 @@ export interface BannerInput {
   active?: boolean;
 }
 
+export type TicketStatus = "OPEN" | "IN_PROGRESS" | "CLOSED";
+
+export interface TicketRecord {
+  id: string;
+  userId: string;
+  subject: string;
+  status: TicketStatus;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface TicketMessageRecord {
+  id: string;
+  ticketId: string;
+  senderId: string;
+  text: string;
+  createdAt: Date;
+}
+
+export interface TicketWithMessages extends TicketRecord {
+  messages: TicketMessageRecord[];
+}
+
 export interface OrderItemRecord {
   id: string;
   orderId: string;
@@ -216,6 +239,14 @@ export interface DataStore {
   createBanner(input: BannerInput): Promise<BannerRecord>;
   updateBanner(id: string, patch: Partial<BannerInput>): Promise<BannerRecord | null>;
   deleteBanner(id: string): Promise<boolean>;
+  /** Support tickets (Phase 5): the schema existed since Week 6; the store + UI land now. */
+  createTicket(userId: string, subject: string, text: string): Promise<TicketWithMessages>;
+  listTicketsByUser(userId: string): Promise<TicketRecord[]>;
+  /** Admin queue: every ticket, most recently updated first. */
+  listAllTickets(): Promise<TicketRecord[]>;
+  getTicketWithMessages(id: string): Promise<TicketWithMessages | null>;
+  addTicketMessage(ticketId: string, senderId: string, text: string): Promise<TicketMessageRecord | null>;
+  setTicketStatus(id: string, status: TicketStatus): Promise<TicketRecord | null>;
   // --- Notifications (Week 7) -------------------------------------------
   /** Persist a notification (the SSE bus publishes it separately). */
   createNotification(
@@ -661,6 +692,53 @@ export class PrismaDataStore implements DataStore {
     return deleted !== null;
   }
 
+  // --- Support tickets (Phase 5) -----------------------------------------
+
+  async createTicket(userId: string, subject: string, text: string): Promise<TicketWithMessages> {
+    const row = await this.prisma.ticket.create({
+      data: { userId, subject, messages: { create: { senderId: userId, text } } },
+      include: { messages: { orderBy: { createdAt: "asc" } } },
+    });
+    return { ...row, status: row.status as TicketStatus, messages: row.messages.map((m) => ({ ...m })) };
+  }
+
+  async listTicketsByUser(userId: string): Promise<TicketRecord[]> {
+    const rows = await this.prisma.ticket.findMany({
+      where: { userId },
+      orderBy: { updatedAt: "desc" },
+    });
+    return rows.map((r) => ({ ...r, status: r.status as TicketStatus }));
+  }
+
+  async listAllTickets(): Promise<TicketRecord[]> {
+    const rows = await this.prisma.ticket.findMany({ orderBy: { updatedAt: "desc" } });
+    return rows.map((r) => ({ ...r, status: r.status as TicketStatus }));
+  }
+
+  async getTicketWithMessages(id: string): Promise<TicketWithMessages | null> {
+    const row = await this.prisma.ticket.findUnique({
+      where: { id },
+      include: { messages: { orderBy: { createdAt: "asc" } } },
+    });
+    if (!row) return null;
+    return { ...row, status: row.status as TicketStatus, messages: row.messages.map((m) => ({ ...m })) };
+  }
+
+  async addTicketMessage(ticketId: string, senderId: string, text: string): Promise<TicketMessageRecord | null> {
+    const ticket = await this.prisma.ticket.findUnique({ where: { id: ticketId } });
+    if (!ticket) return null;
+    const message = await this.prisma.ticketMessage.create({ data: { ticketId, senderId, text } });
+    await this.prisma.ticket.update({ where: { id: ticketId }, data: { updatedAt: new Date() } });
+    return { ...message };
+  }
+
+  async setTicketStatus(id: string, status: TicketStatus): Promise<TicketRecord | null> {
+    const row = await this.prisma.ticket
+      .update({ where: { id }, data: { status } })
+      .catch(() => null);
+    return row ? { ...row, status: row.status as TicketStatus } : null;
+  }
+
   // --- Notifications (Week 7) -------------------------------------------
 
   async createNotification(
@@ -1026,6 +1104,79 @@ export class MemoryDataStore implements DataStore {
     if (index === -1) return false;
     this.banners.splice(index, 1);
     return true;
+  }
+
+  // --- Support tickets (Phase 5) -----------------------------------------
+
+  private tickets: TicketRecord[] = [];
+  private ticketMessages: TicketMessageRecord[] = [];
+
+  async createTicket(userId: string, subject: string, text: string): Promise<TicketWithMessages> {
+    const now = new Date();
+    const ticket: TicketRecord = {
+      id: `ticket-${crypto.randomUUID()}`,
+      userId,
+      subject,
+      status: "OPEN",
+      createdAt: now,
+      updatedAt: now,
+    };
+    const message: TicketMessageRecord = {
+      id: `tmsg-${crypto.randomUUID()}`,
+      ticketId: ticket.id,
+      senderId: userId,
+      text,
+      createdAt: now,
+    };
+    this.tickets.push(ticket);
+    this.ticketMessages.push(message);
+    return { ...ticket, messages: [{ ...message }] };
+  }
+
+  async listTicketsByUser(userId: string): Promise<TicketRecord[]> {
+    return this.tickets
+      .filter((t) => t.userId === userId)
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+      .map((t) => ({ ...t }));
+  }
+
+  async listAllTickets(): Promise<TicketRecord[]> {
+    return [...this.tickets]
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+      .map((t) => ({ ...t }));
+  }
+
+  async getTicketWithMessages(id: string): Promise<TicketWithMessages | null> {
+    const ticket = this.tickets.find((t) => t.id === id);
+    if (!ticket) return null;
+    const messages = this.ticketMessages
+      .filter((m) => m.ticketId === id)
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .map((m) => ({ ...m }));
+    return { ...ticket, messages };
+  }
+
+  async addTicketMessage(ticketId: string, senderId: string, text: string): Promise<TicketMessageRecord | null> {
+    const ticket = this.tickets.find((t) => t.id === ticketId);
+    if (!ticket) return null;
+    const message: TicketMessageRecord = {
+      id: `tmsg-${crypto.randomUUID()}`,
+      ticketId,
+      senderId,
+      text,
+      createdAt: new Date(),
+    };
+    this.ticketMessages.push(message);
+    ticket.updatedAt = new Date();
+    return { ...message };
+  }
+
+  async setTicketStatus(id: string, status: TicketStatus): Promise<TicketRecord | null> {
+    const ticket = this.tickets.find((t) => t.id === id);
+    if (!ticket) return null;
+    ticket.status = status;
+    ticket.updatedAt = new Date();
+    return { ...ticket };
   }
 
   // --- Notifications (Week 7) -------------------------------------------
