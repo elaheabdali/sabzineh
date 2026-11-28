@@ -14,7 +14,9 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  // Product/hero photos are served from the project's Vercel Blob
+  // store; without its host here the browser blocks every photo.
+  "img-src 'self' data: https://*.public.blob.vercel-storage.com",
   "font-src 'self'",
   "connect-src 'self'",
   "object-src 'none'",
@@ -39,6 +41,13 @@ const nextConfig: NextConfig = {
   // default 1 MB server-action body limit is too small (Week 5).
   experimental: {
     serverActions: { bodySizeLimit: "5mb" },
+  },
+  // Same story for the image optimizer: remote sources must be
+  // allow-listed or /_next/image refuses them with a 400.
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
+    ],
   },
   // Workspace packages ship TypeScript source; Next transpiles them.
   transpilePackages: ["@sabzineh/ui", "@sabzineh/types"],
