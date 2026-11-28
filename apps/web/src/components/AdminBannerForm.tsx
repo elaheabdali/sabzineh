@@ -5,13 +5,14 @@ import { useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { Uploader, type UploadFileItem } from "@sabzineh/ui";
 import { createBannerAction, updateBannerAction } from "@/server/admin/actions";
+import { uploadImageFile } from "@/lib/upload-client";
 import type { BannerRecord } from "@/server/store";
 
 /**
  * Admin banner form (Phase 3). The image comes from the shared
- * Uploader (drag-and-drop, previews, reorder) and is stored as a
- * data URL — the same storage approach as product images — or the
- * admin can paste an image URL instead. Edit mode posts every
+ * Uploader (drag-and-drop, previews, reorder) and is uploaded to
+ * Blob storage (Phase 5; data-URL fallback without storage) — or
+ * the admin can paste an image URL instead. Edit mode posts every
  * field to the update action.
  */
 export function AdminBannerForm({ banner }: { banner?: BannerRecord }) {
@@ -20,14 +21,6 @@ export function AdminBannerForm({ banner }: { banner?: BannerRecord }) {
   const [files, setFiles] = useState<UploadFileItem[]>([]);
   const [busy, setBusy] = useState(false);
 
-  const readAsDataUrl = (file: File): Promise<string> =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(new Error("read-failed"));
-      reader.readAsDataURL(file);
-    });
-
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
@@ -35,7 +28,9 @@ export function AdminBannerForm({ banner }: { banner?: BannerRecord }) {
       const formData = new FormData(event.currentTarget);
       const uploaded = files.find((f) => !f.error);
       if (uploaded) {
-        formData.set("imageUrl", await readAsDataUrl(uploaded.file));
+        // Phase 5: upload to Blob storage (data-URL fallback when no
+        // storage is configured, as in local dev).
+        formData.set("imageUrl", await uploadImageFile(uploaded.file));
       }
       if (banner) {
         formData.set("bannerId", banner.id);

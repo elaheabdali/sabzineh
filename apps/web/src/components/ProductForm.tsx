@@ -16,6 +16,7 @@ import {
   updateVendorProductAction,
 } from "@/server/vendor/actions";
 import { formatPrice } from "@/lib/format";
+import { uploadImageFile } from "@/lib/upload-client";
 import { generateProductDraft } from "@/features/ai/description";
 import type { Locale } from "@/i18n/routing";
 
@@ -53,14 +54,9 @@ interface ProductFormProps {
   initial?: ProductFormInitial;
 }
 
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("read failed"));
-    reader.readAsDataURL(file);
-  });
-}
+/* Phase 5: real files upload to Blob storage via /api/upload (with
+ * progress); the helper falls back to a data: URL when no storage is
+ * configured, so local dev behaves exactly as before. */
 
 const ERROR_KEY: Record<string, string> = {
   "invalid-input": "invalidInput",
@@ -146,9 +142,16 @@ export function ProductForm({ locale, categories, initial }: ProductFormProps) {
       const images: { url: string; alt: string }[] = [];
       for (const item of files) {
         if (item.error) continue;
-        // A real file (size > 0) is read to a data: URL; an existing
-        // image (edit mode) keeps its stored URL.
-        const url = item.file.size > 0 ? await fileToDataUrl(item.file) : item.previewUrl;
+        // A real file (size > 0) uploads to storage with progress;
+        // an existing image (edit mode) keeps its stored URL.
+        const url =
+          item.file.size > 0
+            ? await uploadImageFile(item.file, (percent) =>
+                setFiles((current) =>
+                  current.map((f) => (f.id === item.id ? { ...f, progress: percent } : f)),
+                ),
+              )
+            : item.previewUrl;
         images.push({ url, alt: item.file.name || title });
       }
       const input: VendorProductInput = {
