@@ -40,6 +40,15 @@ export async function generateMetadata({
       description: isFa
         ? "مارکت‌پلیس چندفروشنده محصولات ارگانیک و غذایی محلی، با باکس اشتراک هفتگی."
         : "Multi-vendor marketplace for organic and local food, with a weekly subscription box.",
+      images: [{ url: `${siteUrl()}/og.jpg`, width: 1200, height: 630, alt: isFa ? "سبزینه" : "Sabzineh" }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: isFa ? "سبزینه — تازه از مزرعه" : "Sabzineh — fresh from the farm",
+      description: isFa
+        ? "مارکت‌پلیس چندفروشنده محصولات ارگانیک و غذایی محلی، با باکس اشتراک هفتگی."
+        : "Multi-vendor marketplace for organic and local food, with a weekly subscription box.",
+      images: [`${siteUrl()}/og.jpg`],
     },
     icons: { icon: "/favicon.svg" },
   };
