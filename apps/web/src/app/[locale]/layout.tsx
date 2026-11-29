@@ -7,6 +7,7 @@ import { routing, type Locale } from "@/i18n/routing";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { AssistantChat } from "@/components/AssistantChat";
+import { Toaster } from "@/components/Toaster";
 import { buildCategoryTree } from "@/data/seed";
 import { getSession } from "@/lib/auth/guards";
 import { localeAlternates, siteUrl } from "@/lib/seo";
@@ -67,6 +68,7 @@ export default async function LocaleLayout({
           <main className="mx-auto min-h-[60vh] w-full max-w-7xl px-4 pb-16">{children}</main>
           <Footer locale={locale} />
           <AssistantChat locale={locale} />
+          <Toaster />
         </NextIntlClientProvider>
       </body>
     </html>
