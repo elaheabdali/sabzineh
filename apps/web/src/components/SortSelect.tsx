@@ -26,7 +26,7 @@ export function SortSelect({ basePath, params, locale }: SortSelectProps) {
         aria-label={t("sort")}
         onChange={(e) => {
           const sort = e.target.value as FilterParams["sort"];
-          router.push(`${basePath}${buildFilterSearchParams(updateFilterParams(params, { sort }))}`);
+          router.push(`${basePath}${buildFilterSearchParams(updateFilterParams(params, { sort }))}`, { scroll: false });
         }}
         className="cursor-pointer rounded-lg border border-cream-200 bg-white px-3 py-2 text-sm text-ink-900"
       >

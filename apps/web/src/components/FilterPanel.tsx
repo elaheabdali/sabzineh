@@ -52,7 +52,7 @@ export function FilterPanel({ basePath, params, facets, vendors, locale }: Filte
     return (
       <li key={key}>
         <Link
-          href={hrefFor({ [key]: active ? undefined : true })}
+          scroll={false} href={hrefFor({ [key]: active ? undefined : true })}
           data-testid={`filter-${key}`}
           aria-current={active ? true : undefined}
           className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-sm text-ink-900 hover:bg-cream-100"
@@ -81,7 +81,7 @@ export function FilterPanel({ basePath, params, facets, vendors, locale }: Filte
       <div className="flex items-center justify-between">
         <h2 className="text-base font-black text-ink-900">{t("filters")}</h2>
         {hasActiveFilter ? (
-          <Link href={clearHref} className="text-sm font-medium text-leaf-700 hover:underline">
+          <Link scroll={false} href={clearHref} className="text-sm font-medium text-leaf-700 hover:underline">
             {t("clearAll")}
           </Link>
         ) : null}
@@ -98,7 +98,7 @@ export function FilterPanel({ basePath, params, facets, vendors, locale }: Filte
             return (
               <li key={vendor.id}>
                 <Link
-                  href={hrefFor({ vendor: active ? undefined : vendor.id })}
+                  scroll={false} href={hrefFor({ vendor: active ? undefined : vendor.id })}
                   data-testid="vendor-filter"
                   aria-current={active ? true : undefined}
                   className={
@@ -160,7 +160,7 @@ export function FilterPanel({ basePath, params, facets, vendors, locale }: Filte
             return (
               <li key={String(option.value)}>
                 <Link
-                  href={hrefFor({ minRating: option.value })}
+                  scroll={false} href={hrefFor({ minRating: option.value })}
                   data-testid="rating-filter"
                   aria-current={active ? true : undefined}
                   className={

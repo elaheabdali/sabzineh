@@ -99,7 +99,9 @@
     "vendor": "Vendor",
     "subtotal": "Subtotal",
     "continueShopping": "Continue shopping",
-    "emptyHint": "Browse the categories and add some fresh products."
+    "emptyHint": "Browse the categories and add some fresh products.",
+    "addedToCart": "Added to your cart",
+    "viewCart": "View cart"
   },
   "auth": {
     "loginTitle": "Sign in",
