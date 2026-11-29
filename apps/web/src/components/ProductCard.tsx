@@ -30,7 +30,7 @@ export function ProductCard({ product, locale }: ProductCardProps) {
       data-testid="product-card"
       className="group flex flex-col overflow-hidden rounded-3xl bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift"
     >
-      <Link href={`/product/${product.slug}`} aria-label={product.title} className="relative block overflow-hidden">
+      <Link href={`/product/${product.slug}`} className="relative block overflow-hidden">
         <Image
           src={product.images?.[0] ?? placeholderImage(product.title)}
           alt={product.title}
@@ -74,13 +74,13 @@ export function ProductCard({ product, locale }: ProductCardProps) {
             <span className="text-leaf-700">{formatPrice(product.price, locale)}</span>
           </p>
           <span
-            className="flex items-center gap-1 rounded-full bg-saffron-100 px-2 py-0.5 text-xs font-bold text-saffron-600"
+            className="flex items-center gap-1 rounded-full bg-saffron-100 px-2 py-0.5 text-xs font-bold text-ink-900"
             aria-label={`Rating ${product.rating} of 5`}
           >
             ★ {product.rating.toLocaleString(locale === "fa" ? "fa-IR" : "en-US")}
           </span>
         </div>
-        <AddToCartButton productId={product.id} disabled={product.stock === 0} />
+        <AddToCartButton productId={product.id} title={product.title} disabled={product.stock === 0} />
       </div>
     </article>
   );

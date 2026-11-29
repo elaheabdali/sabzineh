@@ -142,7 +142,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 {t("local")}
               </span>
             ) : null}
-            <span className="rounded-full bg-saffron-100 px-3 py-1 text-xs font-bold text-saffron-600" aria-label={`Rating ${product.rating} of 5`}>
+            <span className="rounded-full bg-saffron-100 px-3 py-1 text-xs font-bold text-ink-900" aria-label={`Rating ${product.rating} of 5`}>
               ★ {product.rating.toLocaleString(loc === "fa" ? "fa-IR" : "en-US")} / ۵
             </span>
           </div>
@@ -156,7 +156,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               ) : null}
             </p>
             <div className="mt-3">
-              <ProductPurchaseBox productId={product.id} stock={product.stock} locale={loc} />
+              <ProductPurchaseBox productId={product.id} stock={product.stock} locale={loc} title={product.title} />
             </div>
           </div>
         </div>

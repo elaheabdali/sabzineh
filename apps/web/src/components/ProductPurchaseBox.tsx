@@ -9,6 +9,8 @@ interface ProductPurchaseBoxProps {
   productId: string;
   stock: number;
   locale: Locale;
+  /** Product title, shown in the add-to-cart confirmation toast. */
+  title?: string;
 }
 
 /**
@@ -16,7 +18,7 @@ interface ProductPurchaseBoxProps {
  * + add-to-cart wired to the Zustand cart. Prices are display-only;
  * the server re-checks price and stock at order creation.
  */
-export function ProductPurchaseBox({ productId, stock, locale }: ProductPurchaseBoxProps) {
+export function ProductPurchaseBox({ productId, stock, locale, title }: ProductPurchaseBoxProps) {
   const t = useTranslations("product");
   const [qty, setQty] = useState(1);
   const max = Math.max(1, Math.min(99, stock));
@@ -65,7 +67,7 @@ export function ProductPurchaseBox({ productId, stock, locale }: ProductPurchase
           </button>
         </div>
         <div className="w-48">
-          <AddToCartButton productId={productId} qty={qty} disabled={outOfStock} />
+          <AddToCartButton productId={productId} qty={qty} title={title} disabled={outOfStock} />
         </div>
       </div>
     </div>

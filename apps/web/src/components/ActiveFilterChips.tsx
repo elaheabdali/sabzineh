@@ -45,6 +45,7 @@ export async function ActiveFilterChips({ basePath, params, vendors, locale }: A
       {chips.map((chip) => (
         <Link
           key={chip.key}
+          scroll={false}
           href={`${basePath}${buildFilterSearchParams(updateFilterParams(params, chip.patch))}`}
           aria-label={`${t("removeFilter")}: ${chip.label}`}
           className="inline-flex items-center gap-1 rounded-full bg-leaf-100 px-3 py-1 text-sm font-medium text-leaf-700 hover:bg-leaf-200"
@@ -53,7 +54,7 @@ export async function ActiveFilterChips({ basePath, params, vendors, locale }: A
           <span aria-hidden="true">×</span>
         </Link>
       ))}
-      <Link href={clearHref} className="text-sm font-medium text-leaf-700 hover:underline">
+      <Link scroll={false} href={clearHref} className="text-sm font-medium text-leaf-700 hover:underline">
         {t("clearAll")}
       </Link>
     </div>

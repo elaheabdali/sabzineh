@@ -84,7 +84,7 @@ export default async function SearchPage({ params, searchParams }: SearchPagePro
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <FilterPanel basePath={basePath} params={filter} facets={facets} vendors={vendors} locale={loc} />
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <div key={JSON.stringify(filter)} className="animate-fade-up flex min-w-0 flex-1 flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <ActiveFilterChips basePath={basePath} params={filter} vendors={vendors} locale={loc} />
             <SortSelect basePath={basePath} params={filter} locale={loc} />
