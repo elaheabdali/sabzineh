@@ -6,7 +6,13 @@ import { notFound } from "next/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { AssistantChat } from "@/components/AssistantChat";
+import dynamic from "next/dynamic";
+
+// Phase 11: the support chat is below the fold and interactive-only —
+// lazy-load its bundle instead of shipping it in the initial JS.
+const AssistantChat = dynamic(() =>
+  import("@/components/AssistantChat").then((m) => m.AssistantChat),
+);
 import { Toaster } from "@/components/Toaster";
 import { buildCategoryTree } from "@/data/seed";
 import { getSession } from "@/lib/auth/guards";

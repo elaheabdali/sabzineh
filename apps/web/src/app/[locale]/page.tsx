@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { buildCategoryTree, products, vendors } from "@/data/seed";
@@ -33,8 +34,6 @@ export default async function HomePage({ params }: HomePageProps) {
   );
   const hero = banners.find((b) => b.placement === "HOME_HERO");
   const strip = banners.find((b) => b.placement === "HOME_STRIP");
-  // Phase 6: live campaigns (active + inside their window).
-  const campaigns = await listLiveCampaigns(now);
 
   const num = (n: number) => n.toLocaleString(loc === "fa" ? "fa-IR" : "en-US");
   const categoryImages: Record<string, string> = {
@@ -127,32 +126,9 @@ export default async function HomePage({ params }: HomePageProps) {
         </section>
       ) : null}
 
-      {campaigns.map((campaign) => (
-        <section
-          key={campaign.id}
-          aria-label={campaign.title}
-          data-testid="home-campaign"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-saffron-400/50 bg-saffron-100 px-5 py-4 shadow-card"
-        >
-          <div className="flex flex-col gap-1">
-            <p className="text-sm font-black text-ink-900">{campaign.title}</p>
-            <p className="text-sm text-ink-700">{campaign.description}</p>
-            {campaign.discountCode ? (
-              <p className="text-xs font-bold text-clay-700">
-                {t("campaignCode")}: <span dir="ltr">{campaign.discountCode}</span>
-              </p>
-            ) : null}
-          </div>
-          {campaign.linkUrl ? (
-            <Link
-              href={campaign.linkUrl.replace(/^\/(fa|en)/, "")}
-              className="rounded-full bg-clay-500 px-4 py-2 text-sm font-bold text-white transition hover:bg-clay-600"
-            >
-              {t("heroCta")}
-            </Link>
-          ) : null}
-        </section>
-      ))}
+      <Suspense fallback={null}>
+        <HomeCampaigns codeLabel={t("campaignCode")} ctaLabel={t("heroCta")} />
+      </Suspense>
 
       <Reveal>
         <section aria-labelledby="home-categories">
@@ -242,4 +218,38 @@ export default async function HomePage({ params }: HomePageProps) {
       </Reveal>
     </div>
   );
+}
+
+/**
+ * Phase 11: campaigns stream in behind Suspense so the hero and
+ * categories render immediately instead of blocking on the store.
+ */
+async function HomeCampaigns({ codeLabel, ctaLabel }: { codeLabel: string; ctaLabel: string }) {
+  const campaigns = await listLiveCampaigns(new Date());
+  return campaigns.map((campaign) => (
+    <section
+      key={campaign.id}
+      aria-label={campaign.title}
+      data-testid="home-campaign"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-saffron-400/50 bg-saffron-100 px-5 py-4 shadow-card"
+    >
+      <div className="flex flex-col gap-1">
+        <p className="text-sm font-black text-ink-900">{campaign.title}</p>
+        <p className="text-sm text-ink-700">{campaign.description}</p>
+        {campaign.discountCode ? (
+          <p className="text-xs font-bold text-clay-700">
+            {codeLabel}: <span dir="ltr">{campaign.discountCode}</span>
+          </p>
+        ) : null}
+      </div>
+      {campaign.linkUrl ? (
+        <Link
+          href={campaign.linkUrl.replace(/^\/(fa|en)/, "")}
+          className="rounded-full bg-clay-500 px-4 py-2 text-sm font-bold text-white transition hover:bg-clay-600"
+        >
+          {ctaLabel}
+        </Link>
+      ) : null}
+    </section>
+  ))
 }
