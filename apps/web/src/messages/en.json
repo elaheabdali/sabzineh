@@ -145,7 +145,8 @@
     "bio": "About the shop",
     "documentsNote": "Notes & documents",
     "documentsNoteHint": "E.g. business licence number or a short note about your shop.",
-    "submitVendorRegister": "Submit request"
+    "submitVendorRegister": "Submit request",
+    "rateLimited": "Too many attempts. Please wait a few minutes and try again."
   },
   "checkout": {
     "title": "Checkout",
@@ -580,5 +581,30 @@
     "organic": "Organic",
     "local": "Local",
     "off": "off"
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "text": "Sorry — an error occurred while loading this section. You can try again or return to the home page.",
+    "retry": "Try again",
+    "home": "Back to home"
+  },
+  "legal": {
+    "termsTitle": "Terms of Use",
+    "privacyTitle": "Privacy Policy",
+    "footerTerms": "Terms of Use",
+    "footerPrivacy": "Privacy",
+    "demoNote": "Sabzineh is a portfolio demo project; payments run on the Zarinpal sandbox and no real money ever moves.",
+    "terms1Title": "Accounts",
+    "terms1": "You need a valid email to buy or sell on Sabzineh. You are responsible for your password and all account activity. Vendors need an active subscription to publish products; the commission on each sale follows their plan and is deducted in periodic settlements.",
+    "terms2Title": "Orders & payment",
+    "terms2": "Prices are in Toman and the final amount is shown before payment. An order is placed once the gateway confirms payment; failed payments are refunded by the gateway and any discount code used is restored. Paid orders can be cancelled and refunded through support.",
+    "terms3Title": "Weekly subscription boxes",
+    "terms3": "Subscription boxes are prepared and shipped on the schedule you choose (weekly or monthly). You can pause or cancel from your panel at no cost for unpaid periods.",
+    "privacy1Title": "What we collect",
+    "privacy1": "Only what the service needs: name, email, phone, delivery address, order history and support tickets. Card details are never stored on Sabzineh — payment happens only at the gateway.",
+    "privacy2Title": "Use & sharing",
+    "privacy2": "Your data is used to process orders, deliver, support you and improve the service, and is never sold. A vendor sees only what they need to prepare and ship your order (name, address, phone).",
+    "privacy3Title": "Your rights",
+    "privacy3": "You can request correction or deletion of your account data via a support ticket. Passwords are stored hashed (bcrypt) and sessions use a secure httpOnly cookie."
   }
 }
