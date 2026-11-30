@@ -34,6 +34,6 @@ export default defineConfig({
     // runs in production mode — since Phase 1 the app refuses to
     // default to the mock gateway in production, so the test server
     // must opt in explicitly (exactly what the error message asks).
-    env: { PAYMENT_PROVIDER: "mock" },
+    env: { PAYMENT_PROVIDER: "mock", RATE_LIMIT_DISABLED: "1" },
   },
 });

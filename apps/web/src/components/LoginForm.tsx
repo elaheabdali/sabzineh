@@ -10,6 +10,7 @@ import { useCartStore } from "@/stores/cart";
 
 const ERROR_KEY: Record<string, string> = {
   "invalid-credentials": "invalidCredentials",
+  "rate-limited": "rateLimited",
   "email-taken": "emailTaken",
   "weak-password": "weakPassword",
   "invalid-phone": "invalidPhone",

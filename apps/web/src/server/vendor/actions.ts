@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { rateLimit } from "@/server/rate-limit";
 import { redirect } from "next/navigation";
 import { requireRole, requireSession } from "@/lib/auth/guards";
 import { AuthError, SESSION_TTL_MS } from "@/lib/auth/service";
@@ -191,7 +192,8 @@ export async function generateProductDraftAction(input: {
   price?: number;
   locale?: "fa" | "en";
 }): Promise<{ description: string; tags: string[]; source: "ai" | "template" } | null> {
-  await requireRole(["VENDOR", "ADMIN"]);
+  const session = await requireRole(["VENDOR", "ADMIN"]);
+  if (!rateLimit(`ai-draft:${session.id}`, 10, 10 * 60_000)) return null;
   const { generateProductDraftSmart } = await import("@/server/ai/client");
   const { draft, source } = await generateProductDraftSmart(input);
   return { ...draft, source };

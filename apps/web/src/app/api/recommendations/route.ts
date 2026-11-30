@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { rateLimit } from "@/server/rate-limit";
 import { getSession } from "@/lib/auth/guards";
 import { getCatalogRepository } from "@/features/catalog/repository";
 import { scoreProducts } from "@/features/ai/recommendations";
@@ -13,7 +14,11 @@ import { getDataStore } from "@/server/store";
  * cart and viewed ids are supplied by the browser (they live in
  * localStorage). Guests get the best-seller fallback. No AI API call.
  */
-export async function GET(request: NextRequest) {
+async function handleGet(request: NextRequest) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  if (!rateLimit(`recommendations:${ip}`, 30, 10 * 60_000)) {
+    return NextResponse.json({ error: "rate-limited" }, { status: 429 });
+  }
   const params = request.nextUrl.searchParams;
   const parseIds = (key: string): string[] =>
     (params.get(key) ?? "")
@@ -44,4 +49,14 @@ export async function GET(request: NextRequest) {
       reasons: r.reasons,
     })),
   });
+}
+
+/** Phase 11: never leak an unhandled exception as an HTML 500. */
+export async function GET(request: NextRequest) {
+  try {
+    return await handleGet(request);
+  } catch (error) {
+    console.error("recommendations route failed", error);
+    return NextResponse.json({ error: "internal" }, { status: 500 });
+  }
 }

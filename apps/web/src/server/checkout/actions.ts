@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { rateLimit } from "@/server/rate-limit";
 import { requireSession } from "@/lib/auth/guards";
 import { normalizeIranianMobile, normalizePostalCode } from "@/lib/auth/validation";
 import { getDataStore } from "@/server/store";
@@ -102,6 +103,7 @@ export async function createOrderAction(input: {
   locale: string;
 }): Promise<CreateOrderActionResult> {
   const session = await requireSession();
+  if (!rateLimit(`pay:${session.id}`, 10, 10 * 60_000)) return { ok: false, error: "rate-limited" };
   const parsed = OrderCreateSchema.safeParse({
     items: input.items,
     addressId: input.addressId,
@@ -132,6 +134,7 @@ export async function resumePaymentAction(
   locale: string,
 ): Promise<{ ok: boolean; paymentUrl?: string; error?: string }> {
   const session = await requireSession();
+  if (!rateLimit(`pay:${session.id}`, 10, 10 * 60_000)) return { ok: false, error: "rate-limited" };
   try {
     const resumed = await resumePayment(session.id, orderId, locale);
     if (!resumed) return { ok: false, error: "not-payable" };
@@ -148,6 +151,7 @@ export async function walletTopUpAction(
   locale: string,
 ): Promise<{ ok: boolean; paymentUrl?: string; error?: string }> {
   const session = await requireSession();
+  if (!rateLimit(`pay:${session.id}`, 10, 10 * 60_000)) return { ok: false, error: "rate-limited" };
   try {
     const topUp = await createWalletTopUp(session.id, amount, { locale });
     return { ok: true, paymentUrl: topUp.paymentUrl };

@@ -14,6 +14,7 @@ import {
 import { listPlans } from "@/server/billing/plans";
 import { getDataStore } from "@/server/store";
 import { formatPrice } from "@/lib/format";
+import { rateLimit } from "@/server/rate-limit";
 
 const ORDER_STATUS_FA: Record<string, string> = {
   PENDING: "در انتظار پرداخت",
@@ -45,7 +46,11 @@ const ORDER_STATUS_EN: Record<string, string> = {
  * or the FAQ table. No AI API is called; an unanswerable question gets
  * an honest handoff to human support.
  */
-export async function POST(request: NextRequest) {
+async function handlePost(request: NextRequest) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  if (!rateLimit(`assistant:${ip}`, 30, 10 * 60_000)) {
+    return NextResponse.json({ error: "rate-limited" }, { status: 429 });
+  }
   const body = (await request.json().catch(() => null)) as {
     message?: unknown;
     locale?: unknown;
@@ -150,4 +155,14 @@ export async function POST(request: NextRequest) {
     intent: "unknown",
     reply: fa ? ASSISTANT_HANDOFF_FA : ASSISTANT_HANDOFF_EN,
   });
+}
+
+/** Phase 11: never leak an unhandled exception as an HTML 500. */
+export async function POST(request: NextRequest) {
+  try {
+    return await handlePost(request);
+  } catch (error) {
+    console.error("assistant route failed", error);
+    return NextResponse.json({ error: "internal" }, { status: 500 });
+  }
 }
