@@ -27,6 +27,12 @@ export function Footer({ locale }: { locale: Locale }) {
           <Link href="/admin/dashboard" className="hover:underline">
             {locale === "fa" ? "پنل مدیریت" : "Admin panel"}
           </Link>
+          <Link href="/terms" className="hover:underline">
+            {locale === "fa" ? "قوانین استفاده" : "Terms of Use"}
+          </Link>
+          <Link href="/privacy" className="hover:underline">
+            {locale === "fa" ? "حریم خصوصی" : "Privacy"}
+          </Link>
         </nav>
       </div>
     </footer>

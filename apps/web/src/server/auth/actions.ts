@@ -10,6 +10,7 @@ import {
   registerCustomer,
 } from "@/lib/auth/service";
 import { LoginSchema, RegisterSchema } from "@sabzineh/types";
+import { clientIp, rateLimit } from "@/server/rate-limit";
 
 /**
  * Auth server actions (Week 3).
@@ -40,6 +41,10 @@ export async function loginAction(
     password: formData.get("password"),
   });
   if (!parsed.success) return { error: "invalid-credentials" };
+  const ip = await clientIp();
+  if (!rateLimit(`login:${ip}:${parsed.data.email.toLowerCase()}`, 10, 10 * 60_000)) {
+    return { error: "rate-limited" };
+  }
   const next = safeNext(
     typeof formData.get("next") === "string" ? (formData.get("next") as string) : null,
   );
@@ -64,6 +69,10 @@ export async function registerAction(
     password: formData.get("password"),
   });
   if (!parsed.success) return { error: "invalid-input" };
+  const regIp = await clientIp();
+  if (!rateLimit(`register:${regIp}`, 5, 60 * 60_000)) {
+    return { error: "rate-limited" };
+  }
   const next = safeNext(
     typeof formData.get("next") === "string" ? (formData.get("next") as string) : null,
   );
