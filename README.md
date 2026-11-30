@@ -28,7 +28,7 @@ One Next.js App Router application serves three roles — customer, vendor and a
 ## Measured quality
 
 - **Lighthouse (live home page): Performance 97** — Accessibility 96, Best Practices 92, SEO 92
-- **272 unit tests** (Vitest) and a **Playwright E2E suite on Chromium + Firefox**, including an axe accessibility suite — all green in CI
+- **276 unit tests** (Vitest) and a **Playwright E2E suite on Chromium + Firefox**, including an axe accessibility suite — all green in CI
 - CI runs typecheck, lint, unit tests, production build and E2E on every push
 
 ## Engineering notes
@@ -36,6 +36,7 @@ One Next.js App Router application serves three roles — customer, vendor and a
 - **Server-side money:** the client never decides a total. Orders re-price on the server; payment sits behind a `PaymentPort` (Mock / Zarinpal sandbox) with idempotency keys scoped to the order owner, and a failed gateway call compensates the order instead of leaving orphaned debits.
 - **Two data adapters, one interface:** every store (catalog, orders, billing, tickets…) is implemented twice — Prisma/Postgres for production and an in-memory seed adapter for tests and local dev — selected by the presence of `DATABASE_URL`.
 - **Search ranking:** `pg_trgm` GIN indexes with `word_similarity()` ranking (whole-string similarity under-scores long Persian titles), mirrored by a pure TypeScript scorer in the memory adapter.
+- **Rate limiting:** sliding-window limits on login, registration, payment initiation and the AI surfaces (429 past the limit), with the e2e harness opting out explicitly via env.
 - **Security headers:** a strict CSP — which famously blocked the site's own product photos until the Blob host was allow-listed; the fix is documented in the commit history (PR #15).
 
 ## Stack
