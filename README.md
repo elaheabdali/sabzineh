@@ -5,9 +5,9 @@
 **A multi-vendor marketplace for organic and local food, with a weekly subscription box.**
 One Next.js App Router application serves three roles — customer, vendor and admin — separated by route groups and server-side RBAC guards. Bilingual (Persian RTL / English LTR) end to end.
 
-**Live demo:** https://sabzineh-web.vercel.app
+**Live demo:** https://sabzineh-web.netlify.app
 
-![Sabzineh — fresh from the farm](https://sabzineh-web.vercel.app/og.jpg)
+![Sabzineh — fresh from the farm](https://sabzineh-web.netlify.app/og.jpg)
 
 ## Demo accounts
 
