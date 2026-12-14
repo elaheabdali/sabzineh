@@ -1,0 +1,15 @@
+# Netlify deployment (added 2026-12-14 while the Vercel free team is
+# paused). The Next.js app lives in apps/web inside the pnpm
+# monorepo; pnpm still installs the whole workspace from there.
+# Runtime env vars (DATABASE_URL, PAYMENT_PROVIDER, AI_*, ...) are
+# set in the Netlify dashboard, never in this file.
+[build]
+  base = "apps/web"
+  command = "pnpm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
